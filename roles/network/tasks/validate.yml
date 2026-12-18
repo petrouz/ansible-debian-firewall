@@ -1,0 +1,128 @@
+---
+- name: Detect conflicting network managers
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.services[item].state | default('stopped') != 'running'
+    fail_msg: "{{ item }} is running and conflicts with systemd-networkd."
+  loop: "{{ network_conflicting_managers | select('in', ansible_facts.services) | list }}"
+  vars:
+    network_conflicting_managers:
+      - NetworkManager.service
+      - networking.service
+  when: network_fail_on_conflicting_managers | bool
+
+- name: Validate network interface definitions
+  ansible.builtin.assert:
+    that:
+      - interface.name is defined
+      - interface.name | string | length > 0
+      - interface.address is defined or interface.dhcp | default(false) | bool
+    fail_msg: "Each network interface needs a name and either an address or dhcp: true."
+  loop: "{{ network_interfaces }}"
+  loop_control:
+    loop_var: interface
+    label: "{{ interface.name | default('unnamed') }}"
+
+- name: Validate network VLAN definitions
+  ansible.builtin.assert:
+    that:
+      - vlan.name is defined
+      - vlan.name | string | length > 0
+      - vlan.id is defined
+      - vlan.id | int >= 1
+      - vlan.id | int <= 4094
+    fail_msg: "Each network VLAN needs a name and an id between 1 and 4094."
+  loop: "{{ network_vlans }}"
+  loop_control:
+    loop_var: vlan
+    label: "{{ vlan.name | default('unnamed') }}"
+
+- name: Validate network bond definitions
+  ansible.builtin.assert:
+    that:
+      - bond.name is defined
+      - bond.name | string | length > 0
+      - bond.interfaces is defined
+      - bond.interfaces is not string
+      - bond.interfaces | length > 0
+      - bond.interfaces | unique | length == bond.interfaces | length
+      - bond.name not in bond.interfaces
+    fail_msg: "Each network bond needs a name and a unique non-empty list of member interfaces."
+  loop: "{{ network_bonds }}"
+  loop_control:
+    loop_var: bond
+    label: "{{ bond.name | default('unnamed') }}"
+
+- name: Validate unique network object names
+  ansible.builtin.assert:
+    that:
+      - network_defined_names | length == network_defined_names | unique | length
+    fail_msg: "Network interfaces, VLANs and bonds must use unique names."
+  vars:
+    network_defined_names: >-
+      {{ (network_interfaces | map(attribute='name') | list)
+         + (network_vlans | map(attribute='name') | list)
+         + (network_bonds | map(attribute='name') | list) }}
+
+- name: Validate network route definitions
+  ansible.builtin.assert:
+    that:
+      - route.interface is defined
+      - route.interface | string | length > 0
+      - route.destination is defined
+      - route.destination | string | length > 0
+      - route.interface in network_route_interfaces
+    fail_msg: "Each network route needs a destination and an existing addressed interface."
+  loop: "{{ network_routes }}"
+  loop_control:
+    loop_var: route
+    label: "{{ route.destination | default('unnamed') }}"
+  vars:
+    network_route_interfaces: >-
+      {{ (network_interfaces | map(attribute='name') | list)
+         + (network_vlans | selectattr('address', 'defined') | map(attribute='name') | list) }}
+
+- name: Validate network route uniqueness
+  ansible.builtin.assert:
+    that:
+      - >-
+        network_routes | selectattr('interface', 'equalto', route.interface)
+        | selectattr('destination', 'equalto', route.destination)
+        | list | length == 1
+    fail_msg: "Duplicate static route detected for {{ route.interface }} {{ route.destination }}."
+  loop: "{{ network_routes }}"
+  loop_control:
+    loop_var: route
+    label: "{{ route.interface }} {{ route.destination }}"
+
+- name: Compute managed network interfaces
+  ansible.builtin.set_fact:
+    network_managed_interfaces: >-
+      {{ (network_interfaces | map(attribute='name') | list)
+         + (network_vlans | selectattr('address', 'defined') | map(attribute='name') | list)
+         + (network_bonds | map(attribute='name') | list) }}
+
+- name: Compute managed network definition paths
+  ansible.builtin.set_fact:
+    network_managed_paths: >-
+      {{ (network_interfaces | map(attribute='name')
+          | map('regex_replace', '^', '/etc/systemd/network/10-')
+          | map('regex_replace', '$', '.network') | list)
+         + (network_vlans | map(attribute='name')
+            | map('regex_replace', '^', '/etc/systemd/network/10-')
+            | map('regex_replace', '$', '.netdev') | list)
+         + (network_vlans | selectattr('address', 'defined') | map(attribute='name')
+            | map('regex_replace', '^', '/etc/systemd/network/10-')
+            | map('regex_replace', '$', '.network') | list)
+         + (network_bonds | map(attribute='name')
+            | map('regex_replace', '^', '/etc/systemd/network/10-')
+            | map('regex_replace', '$', '.netdev') | list) }}
+
+- name: Add bond member definition paths
+  ansible.builtin.set_fact:
+    network_managed_paths: >-
+      {{ network_managed_paths
+         + ['/etc/systemd/network/20-' ~ item.0.name ~ '-' ~ item.1 ~ '.network'] }}
+  loop: "{{ network_bonds | subelements('interfaces') }}"
+  loop_control:
+    label: "{{ item.0.name }}-{{ item.1 }}"

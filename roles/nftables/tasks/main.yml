@@ -121,8 +121,9 @@
         nftables_defined_chains: >-
           {{ nftables_config.tables.values()
              | map(attribute='chains')
-             | map('keys')
+             | map('dict2items')
              | flatten(levels=1)
+             | map(attribute='key')
              | unique | list }}
       loop_control:
         label: "{{ item | to_json }}"

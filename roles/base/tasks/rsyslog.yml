@@ -1,0 +1,17 @@
+---
+- name: Configure rsyslog forwarding
+  ansible.builtin.template:
+    src: rsyslog.conf.j2
+    dest: /etc/rsyslog.d/10-base.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: base_rsyslog_rules | length > 0
+  notify: Restart rsyslog
+
+- name: Remove empty rsyslog override
+  ansible.builtin.file:
+    path: /etc/rsyslog.d/10-base.conf
+    state: absent
+  when: base_rsyslog_rules | length == 0
+  notify: Restart rsyslog

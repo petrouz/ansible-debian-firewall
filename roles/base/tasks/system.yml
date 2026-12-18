@@ -1,0 +1,36 @@
+---
+- name: Configure unattended upgrades
+  ansible.builtin.template:
+    src: 52unattended-upgrades.j2
+    dest: /etc/apt/apt.conf.d/52unattended-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Generate system locale
+  community.general.locale_gen:
+    name: "{{ base_locale }}"
+    state: present
+
+- name: Configure system locale
+  ansible.builtin.template:
+    src: locale.j2
+    dest: /etc/default/locale
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Configure system timezone
+  ansible.builtin.file:
+    src: "/usr/share/zoneinfo/{{ base_timezone }}"
+    dest: /etc/localtime
+    state: link
+    force: true
+
+- name: Configure timezone name
+  ansible.builtin.copy:
+    content: "{{ base_timezone }}\n"
+    dest: /etc/timezone
+    owner: root
+    group: root
+    mode: "0644"

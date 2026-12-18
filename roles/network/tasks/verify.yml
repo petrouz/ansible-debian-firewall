@@ -1,0 +1,36 @@
+---
+- name: Verify managed network interfaces are up
+  ansible.builtin.command:
+    cmd: "ip -o link show dev {{ interface.name }}"
+  register: network_interface_state
+  changed_when: false
+  until: network_interface_state.rc == 0 and 'state UP' in network_interface_state.stdout
+  retries: 15
+  delay: 2
+  loop: '{{ network_interfaces }}'
+  loop_control:
+    loop_var: interface
+    label: "{{ interface.name }}"
+
+- name: Verify managed network interface addresses
+  ansible.builtin.command:
+    cmd: "ip -o address show dev {{ interface.name }}"
+  register: network_interface_address
+  changed_when: false
+  until: interface.address is not defined or interface.address in network_interface_address.stdout
+  retries: 15
+  delay: 2
+  loop: '{{ network_interfaces }}'
+  loop_control:
+    loop_var: interface
+    label: "{{ interface.name }}"
+  when: not interface.dhcp | default(false) | bool
+
+- name: Warn when DNS servers are not applied by systemd-resolved
+  ansible.builtin.debug:
+    msg: >-
+      network_dns_servers is set but systemd-resolved is not running.
+      systemd-networkd will not update /etc/resolv.conf.
+  when:
+    - network_dns_servers | length > 0
+    - (ansible_facts.services['systemd-resolved.service'] | default({})).state | default('stopped') != 'running'

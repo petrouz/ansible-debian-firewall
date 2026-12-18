@@ -1,0 +1,34 @@
+---
+- name: Create SSH configuration directory
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Check sshd_config includes the drop-in directory
+  ansible.builtin.command:
+    cmd: grep -Eq '^[[:space:]]*Include[[:space:]]+/etc/ssh/sshd_config[.]d/[*][.]conf' /etc/ssh/sshd_config
+  register: base_sshd_include
+  changed_when: false
+  failed_when: false
+  when: base_sshd_hardening_enabled
+
+- name: Fail when sshd_config ignores the drop-in directory
+  ansible.builtin.assert:
+    that:
+      - base_sshd_include.rc == 0
+    fail_msg: "/etc/ssh/sshd_config does not include /etc/ssh/sshd_config.d/*.conf."
+  when: base_sshd_hardening_enabled
+
+- name: Configure SSH hardening
+  ansible.builtin.template:
+    src: 00-sshd-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/00-base-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  when: base_sshd_hardening_enabled
+  notify: Restart ssh

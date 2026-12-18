@@ -1,0 +1,17 @@
+---
+- name: Create chrony sources directory
+  ansible.builtin.file:
+    path: /etc/chrony/sources.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Configure chrony sources
+  ansible.builtin.template:
+    src: chrony.sources.j2
+    dest: /etc/chrony/sources.d/10-base.sources
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart chrony

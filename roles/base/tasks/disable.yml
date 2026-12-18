@@ -1,0 +1,36 @@
+---
+- name: Remove SSH hardening drop-in
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d/00-base-hardening.conf
+    state: absent
+  notify: Restart ssh
+
+- name: Remove unattended upgrades configuration
+  ansible.builtin.file:
+    path: /etc/apt/apt.conf.d/52unattended-upgrades
+    state: absent
+
+- name: Remove chrony sources configuration
+  ansible.builtin.file:
+    path: /etc/chrony/sources.d/10-base.sources
+    state: absent
+  notify: Restart chrony
+
+- name: Remove rsyslog configuration
+  ansible.builtin.file:
+    path: /etc/rsyslog.d/10-base.conf
+    state: absent
+  notify: Restart rsyslog
+
+- name: Remove snmpd configuration
+  ansible.builtin.file:
+    path: /etc/snmp/snmpd.conf
+    state: absent
+  notify: Restart snmpd
+
+- name: Stop and disable snmpd
+  ansible.builtin.systemd:
+    name: snmpd
+    state: stopped
+    enabled: false
+  when: ansible_facts.services['snmpd.service'] is defined

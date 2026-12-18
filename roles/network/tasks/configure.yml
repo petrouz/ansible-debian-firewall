@@ -1,0 +1,189 @@
+---
+- name: Create systemd-networkd directory
+  ansible.builtin.file:
+    path: /etc/systemd/network
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Configure VLAN netdevs
+  ansible.builtin.template:
+    src: vlan.netdev.j2
+    dest: /etc/systemd/network/10-{{ vlan.name }}.netdev
+    owner: root
+    group: root
+    mode: '0644'
+  loop: '{{ network_vlans }}'
+  loop_control:
+    loop_var: vlan
+  notify: Apply systemd-networkd configuration
+
+- name: Configure bond netdevs
+  ansible.builtin.template:
+    src: bond.netdev.j2
+    dest: /etc/systemd/network/10-{{ bond.name }}.netdev
+    owner: root
+    group: root
+    mode: '0644'
+  loop: '{{ network_bonds }}'
+  loop_control:
+    loop_var: bond
+  notify: Apply systemd-networkd configuration
+
+- name: Configure bond members
+  ansible.builtin.template:
+    src: bond.network.j2
+    dest: /etc/systemd/network/20-{{ bond.name }}-{{ bond_interface }}.network
+    owner: root
+    group: root
+    mode: '0644'
+  loop: '{{ network_bonds | subelements("interfaces") }}'
+  loop_control:
+    loop_var: bond_member
+  vars:
+    bond: '{{ bond_member.0 }}'
+    bond_interface: '{{ bond_member.1 }}'
+  notify: Apply systemd-networkd configuration
+
+- name: Configure network interfaces
+  ansible.builtin.template:
+    src: interface.network.j2
+    dest: /etc/systemd/network/10-{{ interface.name }}.network
+    owner: root
+    group: root
+    mode: '0644'
+  loop: '{{ network_interfaces }}'
+  loop_control:
+    loop_var: interface
+  notify: Apply systemd-networkd configuration
+
+- name: Configure VLAN interfaces
+  ansible.builtin.template:
+    src: vlan.network.j2
+    dest: /etc/systemd/network/10-{{ vlan.name }}.network
+    owner: root
+    group: root
+    mode: '0644'
+  loop: '{{ network_vlans }}'
+  loop_control:
+    loop_var: vlan
+  when: vlan.address is defined
+  notify: Apply systemd-networkd configuration
+
+- name: Remove unaddressed VLAN interfaces
+  ansible.builtin.file:
+    path: /etc/systemd/network/10-{{ vlan.name }}.network
+    state: absent
+  loop: '{{ network_vlans }}'
+  loop_control:
+    loop_var: vlan
+  when: vlan.address is not defined
+  notify: Apply systemd-networkd configuration
+
+- name: Create static route drop-in directories
+  ansible.builtin.file:
+    path: "/etc/systemd/network/10-{{ route_interface }}.network.d"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop: "{{ network_routes | map(attribute='interface') | unique | list }}"
+  loop_control:
+    loop_var: route_interface
+
+- name: Configure static routes
+  ansible.builtin.template:
+    src: routes.network.j2
+    dest: "/etc/systemd/network/10-{{ route_interface }}.network.d/90-routes.conf"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: "{{ network_routes | map(attribute='interface') | unique | list }}"
+  loop_control:
+    loop_var: route_interface
+  vars:
+    routes: "{{ network_routes | selectattr('interface', 'equalto', route_interface) | list }}"
+  notify: Apply systemd-networkd configuration
+
+- name: Find legacy static route files
+  ansible.builtin.find:
+    paths: /etc/systemd/network
+    patterns: "90-routes*.network"
+  register: network_legacy_route_files
+
+- name: Remove legacy static route files
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ network_legacy_route_files.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  notify: Apply systemd-networkd configuration
+
+- name: Find managed static route drop-ins
+  ansible.builtin.find:
+    paths: /etc/systemd/network
+    patterns: "90-routes.conf"
+    recurse: true
+  register: network_route_files
+
+- name: Remove obsolete static route drop-ins
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ network_route_files.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  vars:
+    network_route_paths: >-
+      {{ network_routes | map(attribute='interface') | unique
+         | map('regex_replace', '^', '/etc/systemd/network/10-')
+         | map('regex_replace', '$', '.network.d/90-routes.conf') | list }}
+  when: item.path not in network_route_paths
+  notify: Apply systemd-networkd configuration
+
+- name: Find managed network definition files
+  ansible.builtin.find:
+    paths: /etc/systemd/network
+    patterns:
+      - "10-*.network"
+      - "10-*.netdev"
+      - "20-*.network"
+  register: network_definition_files
+
+- name: Remove obsolete network definition files
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ network_definition_files.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path not in network_managed_paths
+  notify: Apply systemd-networkd configuration
+
+- name: Create sysctl directory
+  ansible.builtin.file:
+    path: /etc/sysctl.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Configure persistent sysctl parameters
+  ansible.builtin.template:
+    src: 99-network.conf.j2
+    dest: /etc/sysctl.d/99-network.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload sysctl parameters
+
+- name: Flush network handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure systemd-networkd is active
+  ansible.builtin.systemd:
+    name: systemd-networkd
+    state: started
+    enabled: true

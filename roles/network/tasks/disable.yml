@@ -1,0 +1,7 @@
+---
+- name: Stop and disable systemd-networkd
+  ansible.builtin.systemd:
+    name: systemd-networkd
+    state: stopped
+    enabled: false
+  when: ansible_facts.services['systemd-networkd.service'] is defined

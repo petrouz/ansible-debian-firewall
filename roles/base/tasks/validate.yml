@@ -1,0 +1,14 @@
+---
+- name: Assert supported Debian release
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.os_family == "Debian"
+      - ansible_facts.distribution_major_version | string in base_supported_debian_versions | map('string') | list
+    fail_msg: "This role does not support this Debian release."
+
+- name: Validate snmpd configuration
+  ansible.builtin.assert:
+    that:
+      - base_snmpd_rules | length > 0
+    fail_msg: "base_snmpd_enabled requires at least one entry in base_snmpd_rules."
+  when: base_snmpd_enabled
