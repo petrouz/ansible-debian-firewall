@@ -16,7 +16,6 @@
 
 - name: Gather service facts
   ansible.builtin.service_facts:
-  when: ansible_facts.services is not defined
 
 - name: Disable obsolete WireGuard tunnels
   ansible.builtin.systemd:
@@ -27,7 +26,7 @@
   vars:
     wireguard_obsolete_units: >-
       {{ (ansible_facts.services | list)
-         | select('match', '^wg-quick@.*[.]service$') | list
+         | select('match', '^wg-quick@[^.].*[.]service$') | list
          | difference(wireguard_desired_units) }}
     wireguard_desired_units: >-
       {{ wireguard_interfaces | map(attribute='name')

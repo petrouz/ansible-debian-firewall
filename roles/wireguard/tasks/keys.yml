@@ -38,7 +38,7 @@
     - wg_interface.private_key is not defined or wg_interface.private_key | length == 0
     - wireguard_ha_enabled | bool
     - inventory_hostname != wireguard_ha_primary
-  delegate_to: "{{ wireguard_ha_primary }}"
+  delegate_to: "{{ wireguard_ha_primary if wireguard_ha_enabled | bool else inventory_hostname }}"
 
 - name: Deploy shared private keys on secondary
   ansible.builtin.copy:
