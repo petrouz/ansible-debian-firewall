@@ -29,4 +29,4 @@ Variables read by more than one role are listed in `docs/variables-partagees.md`
 
 ## Website
 
-`website/` holds the static GitHub Pages site deployed by `.github/workflows/pages.yml` on every push to `main`. It has no build source, so any change to the roles or to the documentation must be reported there by hand, otherwise the site drifts from the repository.
+`website/` holds a single static `index.html` deployed by `.github/workflows/pages.yml` on every push to `main`. Keep it to one page: presentation, roles, quickstart, configuration and operations, with links to the repository for the details. It has no build source, so it must be updated by hand when the roles change.

@@ -19,8 +19,8 @@
 <meta property="og:url" content="https://petrouz.github.io/ansible-debian-firewall/">
 <meta property="og:title" content="ansible-debian-firewall - Turn Linux into a code-defined firewall">
 <meta property="og:description" content="Production-oriented Ansible roles for deploying secure, auditable and reproducible Debian 13 and Debian 14 firewalls.">
-<meta property="og:image" content="https://petrouz.github.io/ansible-debian-firewall/assets/og-cover.jpg">
-<meta property="og:image:secure_url" content="https://petrouz.github.io/ansible-debian-firewall/assets/og-cover.jpg">
+<meta property="og:image" content="https://petrouz.github.io/ansible-debian-firewall/assets/appliance-illustration.webp">
+<meta property="og:image:secure_url" content="https://petrouz.github.io/ansible-debian-firewall/assets/appliance-illustration.webp">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="670">
@@ -28,7 +28,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ansible-debian-firewall - Turn Linux into a code-defined firewall">
 <meta name="twitter:description" content="Production-oriented Ansible roles for deploying secure, auditable and reproducible Debian 13 and Debian 14 firewalls.">
-<meta name="twitter:image" content="https://petrouz.github.io/ansible-debian-firewall/assets/og-cover.jpg">
+<meta name="twitter:image" content="https://petrouz.github.io/ansible-debian-firewall/assets/appliance-illustration.webp">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -38,7 +38,7 @@
       "@id": "https://petrouz.github.io/ansible-debian-firewall/#org",
       "name": "ansible-debian-firewall",
       "url": "https://petrouz.github.io/ansible-debian-firewall/",
-      "logo": "https://petrouz.github.io/ansible-debian-firewall/assets/logo-dark.svg",
+      "logo": "https://petrouz.github.io/ansible-debian-firewall/assets/fire-icon.svg",
       "sameAs": [
         "https://github.com/petrouz/ansible-debian-firewall"
       ]
@@ -84,9 +84,9 @@
       
     </a>
     <nav class="hidden md:flex items-center gap-6 text-base text-slate-900">
-      <a href="why.html" class="nav-link hover:text-slate-900">Why and who is it for</a><a href="docs/quickstart.html" class="nav-link hover:text-slate-900">Documentation</a>
-      <a href="https://github.com/petrouz/muros" class="inline-flex items-center gap-2 bg-red-600 text-white hover:bg-red-700 font-semibold px-3.5 py-1.5 rounded"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63 0 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View the playbook</a>
-    </nav><details class="md:hidden relative"><summary class="list-none cursor-pointer p-2 -mr-2 select-none" aria-label="Open menu"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="7" x2="21" y2="7"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="17" x2="21" y2="17"/></svg></summary><div class="absolute right-0 mt-2 bg-white border border-slate-200 rounded shadow-lg py-2 w-52 z-20 flex flex-col text-sm"><a href="why.html" class="nav-link hover:text-slate-900 px-4 py-2 hover:bg-slate-100">Why and who is it for</a><a href="docs/quickstart.html" class="nav-link hover:text-slate-900 px-4 py-2 hover:bg-slate-100">Documentation</a><a href="https://github.com/petrouz/muros" class="px-4 py-2 mt-1 mx-3 bg-red-600 text-white hover:bg-red-700 font-semibold rounded text-center">View the playbook</a></div></details>
+      <a href="#roles" class="nav-link hover:text-slate-900">Roles</a><a href="#quickstart" class="nav-link hover:text-slate-900">Quickstart</a><a href="#configuration" class="nav-link hover:text-slate-900">Configuration</a><a href="#operations" class="nav-link hover:text-slate-900">Operations</a>
+      <a href="https://github.com/petrouz/ansible-debian-firewall" class="inline-flex items-center gap-2 bg-red-600 text-white hover:bg-red-700 font-semibold px-3.5 py-1.5 rounded"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63 0 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View the playbook</a>
+    </nav><details class="md:hidden relative"><summary class="list-none cursor-pointer p-2 -mr-2 select-none" aria-label="Open menu"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="7" x2="21" y2="7"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="17" x2="21" y2="17"/></svg></summary><div class="absolute right-0 mt-2 bg-white border border-slate-200 rounded shadow-lg py-2 w-52 z-20 flex flex-col text-sm"><a href="#roles" class="nav-link hover:text-slate-900 px-4 py-2 hover:bg-slate-100">Roles</a><a href="#quickstart" class="nav-link hover:text-slate-900 px-4 py-2 hover:bg-slate-100">Quickstart</a><a href="#configuration" class="nav-link hover:text-slate-900 px-4 py-2 hover:bg-slate-100">Configuration</a><a href="#operations" class="nav-link hover:text-slate-900 px-4 py-2 hover:bg-slate-100">Operations</a><a href="https://github.com/petrouz/ansible-debian-firewall" class="px-4 py-2 mt-1 mx-3 bg-red-600 text-white hover:bg-red-700 font-semibold rounded text-center">View the playbook</a></div></details>
   </div>
 </header>
 
@@ -98,7 +98,7 @@
         <p class="mt-4 text-base lg:text-lg text-slate-900 leading-relaxed">ansible-debian-firewall is a collection of Ansible roles for deploying standard Debian firewalls. It covers the base system, network configuration, nftables, VPN, dynamic routing and high availability without replacing Debian with a proprietary appliance.</p>
 
         <div class="mt-6 flex flex-col sm:flex-row gap-3">
-          <a href="https://github.com/petrouz/muros" class="inline-flex items-center justify-center gap-2 px-5 py-3 bg-red-600 text-white hover:bg-red-700 font-semibold rounded"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63 0 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View the playbook</a>
+          <a href="https://github.com/petrouz/ansible-debian-firewall" class="inline-flex items-center justify-center gap-2 px-5 py-3 bg-red-600 text-white hover:bg-red-700 font-semibold rounded"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63 0 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View the playbook</a>
         </div>
       </div>
       <div class="lg:-mr-8 xl:-mr-12">
@@ -148,7 +148,96 @@
   </div>
 </section>
 
-<section class="py-16"><div class="max-w-6xl mx-auto px-6"><h2 class="text-2xl font-bold text-slate-900">Roles and capabilities</h2><p class="mt-2 text-slate-700 max-w-3xl">Each row maps directly to a role or a group of tasks in the repository. There is no comparison with another product: this is the scope of the Ansible collection.</p><div class="mt-8 overflow-x-auto"><table class="w-full text-sm border border-slate-300 rounded-none" style="border-radius:0!important"><thead class="bg-red-600 text-white rounded-none" style="border-radius:0!important"><tr><th class="text-left font-semibold px-4 py-3">Role</th><th class="text-left font-semibold px-4 py-3">What it configures</th><th class="text-left font-semibold px-4 py-3">Main components</th></tr></thead><tbody class="divide-y divide-slate-200"><tr><td class="px-4 py-3 font-semibold text-red-600">base</td><td class="px-4 py-3">Common Debian baseline</td><td class="px-4 py-3">chrony, rsyslog, unattended-upgrades, SSH</td></tr><tr><td class="px-4 py-3 font-semibold text-red-600">network</td><td class="px-4 py-3">Interfaces and routing</td><td class="px-4 py-3">systemd-networkd, VLANs, bonds, routes, sysctl</td></tr><tr><td class="px-4 py-3 font-semibold text-red-600">nftables</td><td class="px-4 py-3">Filtering and NAT</td><td class="px-4 py-3">stateful rules, logging, aliases, policy defaults</td></tr><tr><td class="px-4 py-3 font-semibold text-red-600">wireguard and strongswan</td><td class="px-4 py-3">Encrypted connectivity</td><td class="px-4 py-3">WireGuard peers and IPsec tunnels</td></tr><tr><td class="px-4 py-3 font-semibold text-red-600">frr</td><td class="px-4 py-3">Dynamic routing</td><td class="px-4 py-3">OSPF and BGP</td></tr><tr><td class="px-4 py-3 font-semibold text-red-600">keepalived and conntrackd</td><td class="px-4 py-3">High availability</td><td class="px-4 py-3">VRRP and connection state synchronization</td></tr></tbody></table></div><p class="mt-5 text-slate-700">Use <a href="https://github.com/petrouz/muros" class="text-red-600 font-semibold hover:underline">the repository</a> for requirements, repository layout and the production workflow.</p></div></section>
+<section class="py-16"><div class="max-w-6xl mx-auto px-6"><h2 class="text-2xl font-bold text-slate-900">Roles and capabilities</h2><p class="mt-2 text-slate-700 max-w-3xl">Each row maps directly to a role or a group of tasks in the repository. There is no comparison with another product: this is the scope of the Ansible collection.</p><div class="mt-8 overflow-x-auto"><table class="w-full text-sm border border-slate-300 rounded-none" style="border-radius:0!important"><thead class="bg-red-600 text-white rounded-none" style="border-radius:0!important"><tr><th class="text-left font-semibold px-4 py-3">Role</th><th class="text-left font-semibold px-4 py-3">What it configures</th><th class="text-left font-semibold px-4 py-3">Main components</th></tr></thead><tbody class="divide-y divide-slate-200"><tr><td class="px-4 py-3 font-semibold text-red-600">base</td><td class="px-4 py-3">Common Debian baseline</td><td class="px-4 py-3">chrony, rsyslog, unattended-upgrades, SSH</td></tr><tr><td class="px-4 py-3 font-semibold text-red-600">network</td><td class="px-4 py-3">Interfaces and routing</td><td class="px-4 py-3">systemd-networkd, VLANs, bonds, routes, sysctl</td></tr><tr><td class="px-4 py-3 font-semibold text-red-600">nftables</td><td class="px-4 py-3">Filtering and NAT</td><td class="px-4 py-3">stateful rules, logging, aliases, policy defaults</td></tr><tr><td class="px-4 py-3 font-semibold text-red-600">wireguard and strongswan</td><td class="px-4 py-3">Encrypted connectivity</td><td class="px-4 py-3">WireGuard peers and IPsec tunnels</td></tr><tr><td class="px-4 py-3 font-semibold text-red-600">frr</td><td class="px-4 py-3">Dynamic routing</td><td class="px-4 py-3">OSPF and BGP</td></tr><tr><td class="px-4 py-3 font-semibold text-red-600">keepalived and conntrackd</td><td class="px-4 py-3">High availability</td><td class="px-4 py-3">VRRP and connection state synchronization</td></tr></tbody></table></div><p class="mt-5 text-slate-700">Use <a href="https://github.com/petrouz/ansible-debian-firewall" class="text-red-600 font-semibold hover:underline">the repository</a> for requirements, repository layout and the production workflow.</p></div></section>
+
+<section id="roles" class="py-16 border-t border-slate-200">
+  <div class="max-w-6xl mx-auto px-6">
+    <h2 class="text-2xl font-bold text-slate-900">Roles</h2>
+    <p class="mt-2 text-slate-700 max-w-3xl">Every role is independent, documented in <code>meta/argument_specs.yml</code> and usable on its own. The playbook applies them in a fixed order.</p>
+    <pre class="mt-6" style="background:#0f172a;color:#e2e8f0;padding:1rem;overflow-x:auto;font-size:0.875rem;line-height:1.5"><code>site.yml: base, network, nftables, wireguard, strongswan, frr, conntrackd, keepalived</code></pre>
+  </div>
+</section>
+
+<section id="quickstart" class="py-16 border-t border-slate-200">
+  <div class="max-w-6xl mx-auto px-6">
+    <h2 class="text-2xl font-bold text-slate-900">Quickstart</h2>
+    <p class="mt-2 text-slate-700 max-w-3xl">Install Debian 13 or 14, prepare the inventory and run the playbook. Keep the inventory and the variables outside the role defaults so each deployment stays explicit.</p>
+    <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div>
+        <h3 class="text-base font-semibold text-slate-900 border-l-2 border-red-600 pl-3">Inventory</h3>
+        <pre class="mt-3" style="background:#0f172a;color:#e2e8f0;padding:1rem;overflow-x:auto;font-size:0.875rem;line-height:1.5"><code>all:
+  children:
+    firewalls:
+      hosts:
+        fw1:
+          ansible_host: 10.20.10.3
+        fw2:
+          ansible_host: 10.20.10.4
+      vars:
+        ansible_user: debian</code></pre>
+      </div>
+      <div>
+        <h3 class="text-base font-semibold text-slate-900 border-l-2 border-red-600 pl-3">Deploy</h3>
+        <pre class="mt-3" style="background:#0f172a;color:#e2e8f0;padding:1rem;overflow-x:auto;font-size:0.875rem;line-height:1.5"><code>ansible-galaxy collection install -r requirements.yml
+ansible-playbook -i inventories/example/hosts.yml site.yml --syntax-check
+ansible-playbook -i inventories/example/hosts.yml site.yml --check --diff
+ansible-playbook -i inventories/example/hosts.yml site.yml</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="configuration" class="py-16 border-t border-slate-200">
+  <div class="max-w-6xl mx-auto px-6">
+    <h2 class="text-2xl font-bold text-slate-900">Configuration</h2>
+    <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div>
+        <h3 class="text-base font-semibold text-slate-900 border-l-2 border-red-600 pl-3">Variables</h3>
+        <p class="mt-2 text-sm text-slate-900 pl-3">Each role exposes its variables in <code>defaults/main.yml</code>, with comments, and in <code>meta/argument_specs.yml</code>. Variables shared between roles are listed in <code>docs/variables-partagees.md</code>.</p>
+      </div>
+      <div>
+        <h3 class="text-base font-semibold text-slate-900 border-l-2 border-red-600 pl-3">Secrets</h3>
+        <p class="mt-2 text-sm text-slate-900 pl-3">VRRP passwords, VPN keys and pre-shared keys are vaulted. The Vault password stays outside the repository.</p>
+        <pre class="mt-3" style="background:#0f172a;color:#e2e8f0;padding:1rem;overflow-x:auto;font-size:0.875rem;line-height:1.5"><code>ansible-vault encrypt_string --name keepalived_password
+ansible-playbook -i inventories/example/hosts.yml site.yml --ask-vault-pass</code></pre>
+      </div>
+      <div>
+        <h3 class="text-base font-semibold text-slate-900 border-l-2 border-red-600 pl-3">Tags</h3>
+        <p class="mt-2 text-sm text-slate-900 pl-3">Run a single role with its tag: base, network, nftables, wireguard, strongswan, frr, conntrackd, keepalived.</p>
+        <pre class="mt-3" style="background:#0f172a;color:#e2e8f0;padding:1rem;overflow-x:auto;font-size:0.875rem;line-height:1.5"><code>ansible-playbook -i inventories/example/hosts.yml site.yml --tags nftables</code></pre>
+      </div>
+      <div>
+        <h3 class="text-base font-semibold text-slate-900 border-l-2 border-red-600 pl-3">Standalone and HA</h3>
+        <p class="mt-2 text-sm text-slate-900 pl-3">Without keepalived, every role starts and enables its own service. With keepalived, autostart is disabled and the MASTER notify script starts the services. Setting a role to <code>false</code> stops and disables its service and removes its files.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="operations" class="py-16 border-t border-slate-200">
+  <div class="max-w-6xl mx-auto px-6">
+    <h2 class="text-2xl font-bold text-slate-900">Operations</h2>
+    <p class="mt-2 text-slate-700 max-w-3xl">Reapplying the playbook is the normal update path. Apply to the standby firewall first, then to the active one.</p>
+    <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div>
+        <h3 class="text-base font-semibold text-slate-900 border-l-2 border-red-600 pl-3">Verify a host</h3>
+        <pre class="mt-3" style="background:#0f172a;color:#e2e8f0;padding:1rem;overflow-x:auto;font-size:0.875rem;line-height:1.5"><code>ip address
+ip route
+nft list ruleset
+systemctl --failed
+journalctl -u nftables -u keepalived --since today</code></pre>
+      </div>
+      <div>
+        <h3 class="text-base font-semibold text-slate-900 border-l-2 border-red-600 pl-3">Verify an HA pair</h3>
+        <pre class="mt-3" style="background:#0f172a;color:#e2e8f0;padding:1rem;overflow-x:auto;font-size:0.875rem;line-height:1.5"><code>systemctl status keepalived
+conntrackd -s
+vtysh -c "show ip ospf neighbor"
+wg show</code></pre>
+      </div>
+    </div>
+    <p class="mt-8 text-slate-700">Detailed references live in the repository: <a href="https://github.com/petrouz/ansible-debian-firewall/blob/main/README.md" class="text-red-600 font-semibold hover:underline">README</a> and <a href="https://github.com/petrouz/ansible-debian-firewall/blob/main/docs/variables-partagees.md" class="text-red-600 font-semibold hover:underline">shared variables</a>.</p>
+  </div>
+</section>
 
 <footer class="border-t border-slate-900 bg-slate-100 py-4 band-dark">
   <div class="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-base text-slate-900">
@@ -156,7 +245,7 @@
       <span class="wordmark"><span>ansible-</span><span class="wordmark-debian">debian</span><span>-firewall</span></span>
     </div>
     <div class="flex items-center gap-5 sm:order-2">
-      <a href="https://github.com/petrouz/muros/blob/main/LICENSE" class="hover:text-slate-900">Legal</a>
+      <a href="https://github.com/petrouz/ansible-debian-firewall/blob/main/LICENSE" class="hover:text-slate-900">Legal</a>
       <a href="https://github.com/petrouz/ansible-debian-firewall/issues" class="hover:text-slate-900">Issues</a>
       <a href="https://github.com/petrouz/ansible-debian-firewall/blob/main/LICENSE" class="hover:text-slate-900">License</a>
       <a href="https://github.com/petrouz/ansible-debian-firewall" aria-label="GitHub" title="GitHub" class="ico-gh hover:opacity-70"><svg width="30" height="30" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82.73.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
