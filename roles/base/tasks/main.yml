@@ -1,149 +1,208 @@
 ---
-- name: Assert supported Debian release
-  ansible.builtin.assert:
-    that:
-      - ansible_facts.os_family == "Debian"
-      - ansible_facts.distribution_major_version | int >= 13
-      - ansible_facts.distribution_major_version | int <= 14
-    fail_msg: "This role supports Debian 13 and Debian 14 only."
+- name: Gather service facts
+  ansible.builtin.service_facts:
 
-- name: Install base packages
-  ansible.builtin.apt:
-    name: "{{ base_packages }}"
-    state: present
-    update_cache: true
-    cache_valid_time: 3600
+- name: Configure base system
+  when: base_enabled
+  block:
+    - name: Assert supported Debian release
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.os_family == "Debian"
+          - ansible_facts.distribution_major_version | string in base_supported_debian_versions | map('string') | list
+        fail_msg: "This role does not support this Debian release."
 
-- name: Validate snmpd configuration
-  ansible.builtin.assert:
-    that:
-      - base_snmpd_rules | length > 0
-    fail_msg: "base_snmpd_enabled requires at least one entry in base_snmpd_rules."
-  when: base_snmpd_enabled
+    - name: Install base packages
+      ansible.builtin.apt:
+        name: "{{ base_packages }}"
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
 
-- name: Configure unattended upgrades
-  ansible.builtin.template:
-    src: 52unattended-upgrades.j2
-    dest: /etc/apt/apt.conf.d/52unattended-upgrades
-    owner: root
-    group: root
-    mode: "0644"
+    - name: Validate snmpd configuration
+      ansible.builtin.assert:
+        that:
+          - base_snmpd_rules | length > 0
+        fail_msg: "base_snmpd_enabled requires at least one entry in base_snmpd_rules."
+      when: base_snmpd_enabled
 
-- name: Generate system locale
-  community.general.locale_gen:
-    name: "{{ base_locale }}"
-    state: present
+    - name: Configure unattended upgrades
+      ansible.builtin.template:
+        src: 52unattended-upgrades.j2
+        dest: /etc/apt/apt.conf.d/52unattended-upgrades
+        owner: root
+        group: root
+        mode: "0644"
 
-- name: Configure system locale
-  ansible.builtin.template:
-    src: locale.j2
-    dest: /etc/default/locale
-    owner: root
-    group: root
-    mode: "0644"
+    - name: Generate system locale
+      community.general.locale_gen:
+        name: "{{ base_locale }}"
+        state: present
 
-- name: Configure system timezone
-  ansible.builtin.file:
-    src: "/usr/share/zoneinfo/{{ base_timezone }}"
-    dest: /etc/localtime
-    state: link
-    force: true
+    - name: Configure system locale
+      ansible.builtin.template:
+        src: locale.j2
+        dest: /etc/default/locale
+        owner: root
+        group: root
+        mode: "0644"
 
-- name: Configure timezone name
-  ansible.builtin.copy:
-    content: "{{ base_timezone }}\n"
-    dest: /etc/timezone
-    owner: root
-    group: root
-    mode: "0644"
+    - name: Configure system timezone
+      ansible.builtin.file:
+        src: "/usr/share/zoneinfo/{{ base_timezone }}"
+        dest: /etc/localtime
+        state: link
+        force: true
 
-- name: Create SSH configuration directory
-  ansible.builtin.file:
-    path: /etc/ssh/sshd_config.d
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
+    - name: Configure timezone name
+      ansible.builtin.copy:
+        content: "{{ base_timezone }}\n"
+        dest: /etc/timezone
+        owner: root
+        group: root
+        mode: "0644"
 
-- name: Check sshd_config includes the drop-in directory
-  ansible.builtin.command:
-    cmd: grep -Eq '^[[:space:]]*Include[[:space:]]+/etc/ssh/sshd_config[.]d/[*][.]conf' /etc/ssh/sshd_config
-  register: base_sshd_include
-  changed_when: false
-  failed_when: false
-  when: base_sshd_hardening_enabled
+    - name: Create SSH configuration directory
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
 
-- name: Fail when sshd_config ignores the drop-in directory
-  ansible.builtin.assert:
-    that:
-      - base_sshd_include.rc == 0
-    fail_msg: "/etc/ssh/sshd_config does not include /etc/ssh/sshd_config.d/*.conf."
-  when: base_sshd_hardening_enabled
+    - name: Check sshd_config includes the drop-in directory
+      ansible.builtin.command:
+        cmd: grep -Eq '^[[:space:]]*Include[[:space:]]+/etc/ssh/sshd_config[.]d/[*][.]conf' /etc/ssh/sshd_config
+      register: base_sshd_include
+      changed_when: false
+      failed_when: false
+      when: base_sshd_hardening_enabled
 
-- name: Configure SSH hardening
-  ansible.builtin.template:
-    src: 00-sshd-hardening.conf.j2
-    dest: /etc/ssh/sshd_config.d/00-base-hardening.conf
-    owner: root
-    group: root
-    mode: "0644"
-    validate: /usr/sbin/sshd -t -f %s
-  when: base_sshd_hardening_enabled
-  notify: Restart ssh
+    - name: Fail when sshd_config ignores the drop-in directory
+      ansible.builtin.assert:
+        that:
+          - base_sshd_include.rc == 0
+        fail_msg: "/etc/ssh/sshd_config does not include /etc/ssh/sshd_config.d/*.conf."
+      when: base_sshd_hardening_enabled
 
-- name: Install snmpd
-  ansible.builtin.apt:
-    name: snmpd
-    state: present
-  when: base_snmpd_enabled
+    - name: Configure SSH hardening
+      ansible.builtin.template:
+        src: 00-sshd-hardening.conf.j2
+        dest: /etc/ssh/sshd_config.d/00-base-hardening.conf
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/sbin/sshd -t -f %s
+      when: base_sshd_hardening_enabled
+      notify: Restart ssh
 
-- name: Create chrony sources directory
-  ansible.builtin.file:
-    path: /etc/chrony/sources.d
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
+    - name: Install snmpd
+      ansible.builtin.apt:
+        name: snmpd
+        state: present
+      when: base_snmpd_enabled
 
-- name: Configure chrony sources
-  ansible.builtin.template:
-    src: chrony.sources.j2
-    dest: /etc/chrony/sources.d/10-base.sources
-    owner: root
-    group: root
-    mode: "0644"
-  notify: Restart chrony
+    - name: Create chrony sources directory
+      ansible.builtin.file:
+        path: /etc/chrony/sources.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
 
-- name: Configure snmpd
-  ansible.builtin.template:
-    src: snmpd.conf.j2
-    dest: /etc/snmp/snmpd.conf
-    owner: root
-    group: root
-    mode: "0600"
-  when: base_snmpd_enabled
-  notify: Restart snmpd
+    - name: Configure chrony sources
+      ansible.builtin.template:
+        src: chrony.sources.j2
+        dest: /etc/chrony/sources.d/10-base.sources
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart chrony
 
-- name: Configure rsyslog forwarding
-  ansible.builtin.template:
-    src: rsyslog.conf.j2
-    dest: /etc/rsyslog.d/10-base.conf
-    owner: root
-    group: root
-    mode: "0644"
-  when: base_rsyslog_rules | length > 0
-  notify: Restart rsyslog
+    - name: Read the snmpd configuration group
+      ansible.builtin.getent:
+        database: group
+        key: "{{ base_snmpd_config_group }}"
+        fail_key: false
+      register: base_snmpd_group
+      when: base_snmpd_enabled
 
-- name: Remove empty rsyslog override
-  ansible.builtin.file:
-    path: /etc/rsyslog.d/10-base.conf
-    state: absent
-  when: base_rsyslog_rules | length == 0
-  notify: Restart rsyslog
+    - name: Fail when the snmpd configuration group is missing
+      ansible.builtin.assert:
+        that:
+          - base_snmpd_group.ansible_facts.getent_group | default({}) | length > 0
+        fail_msg: "Group {{ base_snmpd_config_group }} does not exist, set base_snmpd_config_group to the group snmpd runs as."
+      when: base_snmpd_enabled
 
-- name: Enable snmpd
-  ansible.builtin.service:
-    name: "snmpd"
-    enabled: true
-    state: started
-  when: base_snmpd_enabled
+    - name: Configure snmpd
+      ansible.builtin.template:
+        src: snmpd.conf.j2
+        dest: /etc/snmp/snmpd.conf
+        owner: "{{ base_snmpd_config_owner }}"
+        group: "{{ base_snmpd_config_group }}"
+        mode: "{{ base_snmpd_config_mode }}"
+      when: base_snmpd_enabled
+      notify: Restart snmpd
+
+    - name: Configure rsyslog forwarding
+      ansible.builtin.template:
+        src: rsyslog.conf.j2
+        dest: /etc/rsyslog.d/10-base.conf
+        owner: root
+        group: root
+        mode: "0644"
+      when: base_rsyslog_rules | length > 0
+      notify: Restart rsyslog
+
+    - name: Remove empty rsyslog override
+      ansible.builtin.file:
+        path: /etc/rsyslog.d/10-base.conf
+        state: absent
+      when: base_rsyslog_rules | length == 0
+      notify: Restart rsyslog
+
+    - name: Enable snmpd
+      ansible.builtin.systemd:
+        name: snmpd
+        enabled: true
+        state: started
+      when: base_snmpd_enabled
+
+- name: Disable base role
+  when: not base_enabled
+  block:
+    - name: Remove SSH hardening drop-in
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d/00-base-hardening.conf
+        state: absent
+      notify: Restart ssh
+
+    - name: Remove unattended upgrades configuration
+      ansible.builtin.file:
+        path: /etc/apt/apt.conf.d/52unattended-upgrades
+        state: absent
+
+    - name: Remove chrony sources configuration
+      ansible.builtin.file:
+        path: /etc/chrony/sources.d/10-base.sources
+        state: absent
+      notify: Restart chrony
+
+    - name: Remove rsyslog configuration
+      ansible.builtin.file:
+        path: /etc/rsyslog.d/10-base.conf
+        state: absent
+      notify: Restart rsyslog
+
+    - name: Remove snmpd configuration
+      ansible.builtin.file:
+        path: /etc/snmp/snmpd.conf
+        state: absent
+      notify: Restart snmpd
+
+    - name: Stop and disable snmpd
+      ansible.builtin.systemd:
+        name: snmpd
+        state: stopped
+        enabled: false
+      when: ansible_facts.services['snmpd.service'] is defined

@@ -22,6 +22,10 @@ base_sshd_allow_users: []
 base_rsyslog_rules: []
 # SNMP agent, base_snmpd_rules must not be empty when enabled.
 base_snmpd_enabled: false
+# Ownership of /etc/snmp/snmpd.conf, Debian runs snmpd as the Debian-snmp user.
+base_snmpd_config_owner: root
+base_snmpd_config_group: Debian-snmp
+base_snmpd_config_mode: "0640"
 # NTP servers written to /etc/chrony/sources.d/10-base.sources.
 base_chrony_servers:
   - 0.debian.pool.ntp.org
@@ -29,6 +33,13 @@ base_chrony_servers:
   - 2.debian.pool.ntp.org
   - 3.debian.pool.ntp.org
 base_snmpd_rules: []
+# Origins upgraded automatically, Debian security only by default.
+base_unattended_upgrades_origins:
+  - "origin=Debian,codename=${distro_codename},label=Debian-Security"
+  - "origin=Debian,codename=${distro_codename}-security,label=Debian-Security"
+# Keep packages on a firewall and never reboot automatically.
+base_unattended_upgrades_remove_unused_dependencies: false
+base_unattended_upgrades_automatic_reboot: false
 # System locale and timezone.
 base_locale: fr_FR.UTF-8
 base_timezone: Europe/Paris

@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+- snmpd: /etc/snmp/snmpd.conf owned by root:Debian-snmp in 0640 so the daemon can read it, ownership configurable
+- unattended-upgrades: switched to Origins-Pattern and made Remove-Unused-Dependencies and Automatic-Reboot configurable, both false by default
 - Documented every role variable in defaults and added comments to the defaults files
 - Documented the variables shared between roles in docs/variables-partagees.md
 - Cleaned ansible.cfg: single interpreter setting, unified vault_password_file, retry files disabled

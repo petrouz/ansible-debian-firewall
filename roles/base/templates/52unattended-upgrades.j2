@@ -1,8 +1,10 @@
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 
-Unattended-Upgrade::Allowed-Origins {
-    "${distro_id}:${distro_codename}-security";
+Unattended-Upgrade::Origins-Pattern {
+{% for origin in base_unattended_upgrades_origins %}
+    "{{ origin }}";
+{% endfor %}
 };
-Unattended-Upgrade::Automatic-Reboot "false";
-Unattended-Upgrade::Remove-Unused-Dependencies "true";
+Unattended-Upgrade::Automatic-Reboot "{{ 'true' if base_unattended_upgrades_automatic_reboot | bool else 'false' }}";
+Unattended-Upgrade::Remove-Unused-Dependencies "{{ 'true' if base_unattended_upgrades_remove_unused_dependencies | bool else 'false' }}";
