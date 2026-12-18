@@ -1,0 +1,35 @@
+---
+- name: Verify frr role
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Read FRR configuration
+      ansible.builtin.slurp:
+        src: /etc/frr/frr.conf
+      register: frr_config
+
+    - name: Verify FRR configuration content
+      ansible.builtin.assert:
+        that:
+          - "'frr version' in frr_config.content | b64decode"
+          - "'hostname' in frr_config.content | b64decode"
+
+    - name: Read FRR daemons
+      ansible.builtin.slurp:
+        src: /etc/frr/daemons
+      register: frr_daemons_file
+
+    - name: Verify enabled daemons
+      ansible.builtin.assert:
+        that:
+          - "'zebra=yes' in frr_daemons_file.content | b64decode"
+          - "'bgpd=no' in frr_daemons_file.content | b64decode"
+
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Verify frr service
+      ansible.builtin.assert:
+        that:
+          - "ansible_facts.services['frr.service'].state == 'running'"
+          - "ansible_facts.services['frr.service'].status == 'enabled'"

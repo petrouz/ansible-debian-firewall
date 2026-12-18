@@ -4,6 +4,7 @@
   gather_facts: true
   vars:
     strongswan_enabled: true
+    strongswan_ha_enabled: true
     strongswan_connections:
       peer:
         left: 10.10.10.3

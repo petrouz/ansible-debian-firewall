@@ -31,7 +31,7 @@
       ansible.builtin.set_fact:
         frr_effective_version: >-
           {{ frr_version if frr_version | length > 0
-             else (frr_version_output.stdout | regex_replace('^(?:[0-9]+:)?([0-9]+\\.[0-9]+).*$', '\\1') | trim) }}
+             else frr_version_output.stdout.split('-')[0].split('+')[0].split(':')[-1] }}
 
     - name: Validate FRR version
       ansible.builtin.assert:

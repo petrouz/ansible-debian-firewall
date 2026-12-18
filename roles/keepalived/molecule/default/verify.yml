@@ -1,0 +1,27 @@
+---
+- name: Verify keepalived role
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Read keepalived configuration
+      ansible.builtin.slurp:
+        src: /etc/keepalived/keepalived.conf
+      register: keepalived_config
+
+    - name: Verify keepalived configuration content
+      ansible.builtin.assert:
+        that:
+          - "'vrrp_instance VI_FIREWALL' in keepalived_config.content | b64decode"
+          - "'track_interface' in keepalived_config.content | b64decode"
+          - "'chk_default_route' in keepalived_config.content | b64decode"
+          - "'chk_service_cron' in keepalived_config.content | b64decode"
+          - "'127.0.0.10/32 dev lo' in keepalived_config.content | b64decode"
+
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Verify keepalived service
+      ansible.builtin.assert:
+        that:
+          - "ansible_facts.services['keepalived.service'].state == 'running'"
+          - "ansible_facts.services['keepalived.service'].status == 'enabled'"

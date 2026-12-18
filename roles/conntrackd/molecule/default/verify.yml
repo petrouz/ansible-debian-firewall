@@ -1,0 +1,25 @@
+---
+- name: Verify conntrackd role
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Read conntrackd configuration
+      ansible.builtin.slurp:
+        src: /etc/conntrackd/conntrackd.conf
+      register: conntrackd_config
+
+    - name: Verify conntrackd configuration content
+      ansible.builtin.assert:
+        that:
+          - "'239.0.0.1' in conntrackd_config.content | b64decode"
+          - "'Group 3780' in conntrackd_config.content | b64decode"
+          - "'Interface eth0' in conntrackd_config.content | b64decode"
+
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Verify conntrackd service
+      ansible.builtin.assert:
+        that:
+          - "ansible_facts.services['conntrackd.service'].state == 'running'"
+          - "ansible_facts.services['conntrackd.service'].status == 'enabled'"

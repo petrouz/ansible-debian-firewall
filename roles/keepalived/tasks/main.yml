@@ -66,6 +66,54 @@
         group: root
         mode: "0750"
 
+    - name: Deploy the default route health check script
+      ansible.builtin.copy:
+        content: |
+          #!/bin/sh
+          ip route show default | grep -q default
+        dest: /usr/local/sbin/keepalived-check-route
+        owner: root
+        group: root
+        mode: "0750"
+      when:
+        - keepalived_health_checks_enabled | bool
+        - keepalived_health_check_default_route | bool
+
+    - name: Deploy the service health check scripts
+      ansible.builtin.copy:
+        content: |
+          #!/bin/sh
+          systemctl is-active --quiet {{ service }}
+        dest: "/usr/local/sbin/keepalived-check-{{ service | replace('-', '_') }}"
+        owner: root
+        group: root
+        mode: "0750"
+      loop: "{{ keepalived_health_check_services }}"
+      loop_control:
+        loop_var: service
+        label: "{{ service }}"
+      when: keepalived_health_checks_enabled | bool
+
+    - name: Find keepalived health check scripts
+      ansible.builtin.find:
+        paths: /usr/local/sbin
+        patterns: "keepalived-check-*"
+      register: keepalived_check_scripts
+
+    - name: Remove unused keepalived health check scripts
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ keepalived_check_scripts.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      vars:
+        keepalived_check_paths: >-
+          {{ (['/usr/local/sbin/keepalived-check-route'] if keepalived_health_checks_enabled | bool and keepalived_health_check_default_route | bool else [])
+             + (keepalived_health_check_services | map('regex_replace', '-', '_')
+                | map('regex_replace', '^', '/usr/local/sbin/keepalived-check-') | list if keepalived_health_checks_enabled | bool else []) }}
+      when: item.path not in keepalived_check_paths
+
     - name: Deploy keepalived configuration
       ansible.builtin.template:
         src: keepalived.conf.j2

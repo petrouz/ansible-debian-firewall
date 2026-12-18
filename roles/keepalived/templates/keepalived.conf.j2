@@ -17,7 +17,7 @@ vrrp_script {{ script.name }} {
 {% if keepalived_health_checks_enabled | bool %}
 {% if keepalived_health_check_default_route | bool %}
 vrrp_script chk_default_route {
-    script "/bin/sh -c 'ip route show default | grep -q default'"
+    script "/usr/local/sbin/keepalived-check-route"
     interval {{ keepalived_health_check_interval }}
     weight {{ keepalived_health_check_route_weight }}
     fall {{ keepalived_health_check_fall }}
@@ -27,7 +27,7 @@ vrrp_script chk_default_route {
 {% endif %}
 {% for service in keepalived_health_check_services %}
 vrrp_script chk_service_{{ service | replace('-', '_') }} {
-    script "/bin/systemctl is-active --quiet {{ service }}"
+    script "/usr/local/sbin/keepalived-check-{{ service | replace('-', '_') }}"
     interval {{ keepalived_health_check_interval }}
     weight {{ keepalived_health_check_service_weight }}
     fall {{ keepalived_health_check_fall }}
@@ -36,8 +36,7 @@ vrrp_script chk_service_{{ service | replace('-', '_') }} {
 
 {% endfor %}
 {% endif %}
-{% set tracked_interfaces = (keepalived_track_interfaces | default([])) + (([keepalived_ha_interface] + (keepalived_virtual_ipaddresses | map(attribute='interface') | list)) if keepalived_health_checks_enabled | bool else []) %}
-{% set tracked_interfaces = tracked_interfaces | unique %}
+{% set tracked_interfaces = ((keepalived_track_interfaces | default([])) + ((keepalived_virtual_ipaddresses | map(attribute='interface') | list) if keepalived_health_checks_enabled | bool else [])) | unique | difference([keepalived_ha_interface]) %}
 vrrp_instance VI_FIREWALL {
     state {{ keepalived_state }}
     interface {{ keepalived_ha_interface }}

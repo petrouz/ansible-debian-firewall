@@ -1,0 +1,12 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: true
+  vars:
+    frr_enabled: true
+    frr_daemons:
+      - zebra
+  tasks:
+    - name: Include frr role
+      ansible.builtin.include_role:
+        name: frr

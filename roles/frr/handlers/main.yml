@@ -1,23 +1,14 @@
 ---
 - name: Reload FRR configuration
+  ansible.builtin.shell:
+    cmd: >-
+      frr-reload.py --test /etc/frr/frr.conf &&
+      frr-reload.py --reload /etc/frr/frr.conf ||
+      systemctl restart frr
+  changed_when: true
   when:
     - ansible_facts.services['frr.service'] is defined
     - ansible_facts.services['frr.service'].state == 'running'
-  block:
-    - name: Test FRR configuration
-      ansible.builtin.command:
-        cmd: frr-reload.py --test /etc/frr/frr.conf
-      changed_when: false
-
-    - name: Apply FRR configuration
-      ansible.builtin.command:
-        cmd: frr-reload.py --reload /etc/frr/frr.conf
-      changed_when: true
-  rescue:
-    - name: Restart FRR after reload failure
-      ansible.builtin.systemd:
-        name: frr
-        state: restarted
 
 - name: Restart FRR
   ansible.builtin.systemd:

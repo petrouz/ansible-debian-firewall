@@ -20,7 +20,9 @@
 
     - name: Install conntrackd
       ansible.builtin.apt:
-        name: conntrackd
+        name:
+          - conntrackd
+          - kmod
         state: present
 
     - name: Load conntrack kernel modules

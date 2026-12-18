@@ -1,0 +1,21 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: true
+  vars:
+    keepalived_enabled: true
+    keepalived_ha_interface: eth0
+    keepalived_ha_address: 127.0.0.1
+    keepalived_peer_ha_address: 127.0.0.2
+    keepalived_priority: 110
+    keepalived_password: molecule
+    keepalived_virtual_ipaddresses:
+      - address: 127.0.0.10
+        prefix: 32
+        interface: lo
+    keepalived_health_check_services:
+      - cron
+  tasks:
+    - name: Include keepalived role
+      ansible.builtin.include_role:
+        name: keepalived

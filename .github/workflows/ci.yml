@@ -1,53 +1,94 @@
+---
 name: Ansible validation
 
 on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
       - name: Configure Ansible Vault password
         env:
           ANSIBLE_VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
-        run: printf '%s\n' "$ANSIBLE_VAULT_PASSWORD" > .vault_pass
+        run: printf '%s\n' "${ANSIBLE_VAULT_PASSWORD:-unused}" > .vault_pass
+
       - name: Install validation tools
         run: pip install ansible-core ansible-lint yamllint molecule molecule-plugins[docker]
+
       - name: Install Ansible collections
         run: ansible-galaxy collection install -r requirements.yml
+
       - name: Run yamllint
         run: yamllint .
+
       - name: Run ansible-lint
         run: ansible-lint
+
       - name: Check playbook syntax
         run: ansible-playbook site.yml --syntax-check -i inventories/example/hosts.yml
+
       - name: Run Molecule base
         working-directory: roles/base
         env:
           ANSIBLE_ROLES_PATH: ${{ github.workspace }}/roles
         run: molecule test -s default
-      - name: Run Molecule nftables
-        working-directory: roles/nftables
-        env:
-          ANSIBLE_ROLES_PATH: ${{ github.workspace }}/roles
-        run: molecule test -s default
+
       - name: Run Molecule network
         working-directory: roles/network
         env:
           ANSIBLE_ROLES_PATH: ${{ github.workspace }}/roles
         run: molecule test -s default
-      - name: Run Molecule strongSwan
+
+      - name: Run Molecule nftables
+        working-directory: roles/nftables
+        env:
+          ANSIBLE_ROLES_PATH: ${{ github.workspace }}/roles
+        run: molecule test -s default
+
+      - name: Run Molecule wireguard
+        working-directory: roles/wireguard
+        env:
+          ANSIBLE_ROLES_PATH: ${{ github.workspace }}/roles
+        run: molecule test -s default
+
+      - name: Run Molecule wireguard HA
+        working-directory: roles/wireguard
+        env:
+          ANSIBLE_ROLES_PATH: ${{ github.workspace }}/roles
+        run: molecule test -s ha
+
+      - name: Run Molecule strongswan
         working-directory: roles/strongswan
         env:
           ANSIBLE_ROLES_PATH: ${{ github.workspace }}/roles
         run: molecule test -s default
-      - name: Run Molecule WireGuard
-        working-directory: roles/wireguard
+
+      - name: Run Molecule frr
+        working-directory: roles/frr
+        env:
+          ANSIBLE_ROLES_PATH: ${{ github.workspace }}/roles
+        run: molecule test -s default
+
+      - name: Run Molecule conntrackd
+        working-directory: roles/conntrackd
+        env:
+          ANSIBLE_ROLES_PATH: ${{ github.workspace }}/roles
+        run: molecule test -s default
+
+      - name: Run Molecule keepalived
+        working-directory: roles/keepalived
         env:
           ANSIBLE_ROLES_PATH: ${{ github.workspace }}/roles
         run: molecule test -s default

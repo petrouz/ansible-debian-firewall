@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+- Molecule scenarios for keepalived, conntrackd and frr, plus a two node WireGuard HA scenario
+- keepalived health checks deployed as root owned scripts, required by keepalived script security
+- FRR version derived without a regular expression, handler reloads without a block
 Nothing yet.
 
 ## 0.2.0

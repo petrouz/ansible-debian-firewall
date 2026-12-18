@@ -1,0 +1,36 @@
+---
+- name: Verify WireGuard HA
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Read the private key
+      ansible.builtin.slurp:
+        src: /etc/wireguard/wg0.key
+      register: wireguard_ha_key
+      no_log: true
+
+    - name: Compare the private key with the primary
+      ansible.builtin.assert:
+        that:
+          - hostvars[groups['all'][0]]['wireguard_ha_key']['content'] == wireguard_ha_key['content']
+        fail_msg: "Private keys differ between nodes."
+      no_log: true
+
+    - name: Read the tunnel configuration
+      ansible.builtin.slurp:
+        src: /etc/wireguard/wg0.conf
+      register: wireguard_ha_conf
+
+    - name: Verify the tunnel configuration
+      ansible.builtin.assert:
+        that:
+          - "'[Interface]' in wireguard_ha_conf.content | b64decode"
+          - "'Address = 10.100.0.1/30' in wireguard_ha_conf.content | b64decode"
+
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Verify the tunnel is not started automatically
+      ansible.builtin.assert:
+        that:
+          - "ansible_facts.services['wg-quick@wg0.service'].status | default('disabled') != 'enabled'"
