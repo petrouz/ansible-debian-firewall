@@ -1,6 +1,9 @@
 ---
+# Tunnels, each entry needs a name, an address and its peers.
 wireguard_interfaces: []
+# Enable the WireGuard tunnels.
 wireguard_enabled: false
+# Directory holding the keys and the tunnel configurations.
 wireguard_key_directory: /etc/wireguard
 
 # The private key is optional, per tunnel, within wireguard_interfaces.
@@ -10,6 +13,8 @@ wireguard_key_directory: /etc/wireguard
 #     - name: wg0
 #       private_key: "PRIVATE_KEY"
 #       address: 10.0.0.1/30
+#
+# In HA, keys are generated on the primary and copied to the other nodes.
 wireguard_ha_enabled: "{{ keepalived_enabled | default(false) }}"
 wireguard_group: "{{ group_names | first | default('all') }}"
 wireguard_ha_primary: "{{ groups[wireguard_group] | sort | first }}"

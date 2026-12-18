@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+- Documented every role variable in defaults and added comments to the defaults files
+- Documented the variables shared between roles in docs/variables-partagees.md
+- Cleaned ansible.cfg: single interpreter setting, unified vault_password_file, retry files disabled
+- Documented that website/ is static and must be updated by hand
+
 - Added default keepalived health checks (default route and monitored services) and automatic tracking of the HA and VIP interfaces
 - Reloaded FRR with `frr-reload.py` instead of restarting all adjacencies, with a restart fallback
 - Replaced the systemd-networkd restart with `networkctl reload` and per-interface reconfigure, and verified interfaces are really up with their address

@@ -1,9 +1,13 @@
 ---
+# Enable FRR, disabling stops the service and removes the configuration.
 frr_enabled: false
+# Routing daemons enabled in /etc/frr/daemons, zebra is mandatory.
 frr_daemons:
   - zebra
   - bgpd
+# Raw FRR configuration blocks keyed by daemon or section name.
 frr_configs: {}
+# Major.minor version written to frr.conf, detected from the package when empty.
 frr_version: ""
 frr_ipv6_forwarding: false
 frr_log_level: informational

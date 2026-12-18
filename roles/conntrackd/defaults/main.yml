@@ -1,9 +1,13 @@
 ---
+# Enable conntrackd, disabling stops the service and removes the configuration.
 conntrackd_enabled: false
+# Multicast address and port used to synchronize the connection table.
 conntrackd_multicast_address: 239.0.0.1
 conntrackd_multicast_group: 3780
+# HA interface and address, taken from keepalived when not set.
 conntrackd_ha_interface: "{{ keepalived_ha_interface | default('') }}"
 conntrackd_ha_address: "{{ keepalived_ha_address | default('') }}"
+# Addresses and protocols excluded from the synchronization.
 conntrackd_ignore_addresses:
   - 127.0.0.1
 conntrackd_filter_protocols:

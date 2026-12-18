@@ -21,3 +21,12 @@ Each role must:
 - Be idempotent
 - Pass ansible-lint with no violations
 - Support both standalone and HA modes when applicable
+- Document every variable in `defaults/main.yml` and in `meta/argument_specs.yml`
+
+## Shared variables
+
+Variables read by more than one role are listed in `docs/variables-partagees.md`. Do not add a role dependency in `meta/main.yml` only to share a variable, document it instead.
+
+## Website
+
+`website/` holds the static GitHub Pages site deployed by `.github/workflows/pages.yml` on every push to `main`. It has no build source, so any change to the roles or to the documentation must be reported there by hand, otherwise the site drifts from the repository.

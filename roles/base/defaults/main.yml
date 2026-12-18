@@ -1,4 +1,5 @@
 ---
+# Packages installed on every firewall.
 base_packages:
   - locales
   - bind9-dnsutils
@@ -12,16 +13,22 @@ base_packages:
   - unattended-upgrades
   - chrony
   - rsyslog
+# SSH hardening drop-in written to /etc/ssh/sshd_config.d/00-base-hardening.conf.
 base_sshd_hardening_enabled: true
+# Optional SSH access restriction, an empty list leaves access open to any group or user.
 base_sshd_allow_groups: []
 base_sshd_allow_users: []
+# rsyslog forwarding rules, an empty list removes the drop-in.
 base_rsyslog_rules: []
+# SNMP agent, base_snmpd_rules must not be empty when enabled.
 base_snmpd_enabled: false
+# NTP servers written to /etc/chrony/sources.d/10-base.sources.
 base_chrony_servers:
   - 0.debian.pool.ntp.org
   - 1.debian.pool.ntp.org
   - 2.debian.pool.ntp.org
   - 3.debian.pool.ntp.org
 base_snmpd_rules: []
+# System locale and timezone.
 base_locale: fr_FR.UTF-8
 base_timezone: Europe/Paris

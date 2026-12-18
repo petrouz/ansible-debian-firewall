@@ -1,10 +1,13 @@
 ---
+# Enable the nftables ruleset, disabling stops and disables the service.
 nftables_enabled: true
+# Ruleset file and service, vars and tables are rendered by the template.
 nftables_config:
   vars: {}
   tables: {}
   path: /etc/nftables.conf
   service: nftables
+# Named interfaces, services, hosts, host groups and networks used by the rules.
 nftables_interfaces:
   wan: eth0
   lan: eth1
@@ -12,11 +15,14 @@ nftables_services: {}
 nftables_hosts: {}
 nftables_host_groups: {}
 nftables_networks: {}
+# Generic rules, and rules split by chain.
 nftables_rules: []
+# Log dropped packets at the end of the input and forward chains.
 nftables_log_dropped: false
 nftables_log_prefix: nft-drop
 nftables_log_rate: 5/minute
 
+# Rules prepended to the input chain, they run before the user rules.
 nftables_default_input_rules:
   - ct state invalid drop
   - ct state { established, related } accept
@@ -25,11 +31,13 @@ nftables_default_input_rules:
   - meta l4proto ipv6-icmp limit rate 10/second burst 20 packets accept
   - ip frag-off & 0x1fff != 0 drop
 
+# Rules appended to the input chain, they run after the user rules.
 nftables_default_input_policy_rules:
   - ip protocol icmp drop
   - meta l4proto ipv6-icmp drop
   - tcp dport 22 drop
 
+# Rules prepended to the forward chain.
 nftables_default_forward_rules:
   - ct state invalid drop
   - ct state { established, related } accept

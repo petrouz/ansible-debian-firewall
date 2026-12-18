@@ -1,10 +1,17 @@
 ---
+# Interfaces managed by systemd-networkd, each entry needs a name and either an address or dhcp: true.
 network_interfaces: []
+# VLANs, each entry needs a name and an id, address is optional.
 network_vlans: []
+# Bonds, each entry needs a name, a mode and the member interfaces.
 network_bonds: []
+# Static routes, each entry needs an interface and a destination.
 network_routes: []
+# DNS servers written to every managed interface.
 network_dns_servers: []
+# Fail when NetworkManager or ifupdown is running on the host.
 network_fail_on_conflicting_managers: true
+# Persistent sysctl values written to /etc/sysctl.d/99-network.conf.
 network_sysctls:
   net.ipv4.conf.all.rp_filter: '0'
   net.ipv4.conf.default.rp_filter: '0'

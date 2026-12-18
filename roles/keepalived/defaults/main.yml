@@ -1,14 +1,23 @@
 ---
+# Enable keepalived, disabling stops the service and removes the configuration.
 keepalived_enabled: false
+# VRRP instance settings.
 keepalived_state: BACKUP
 keepalived_nopreempt: true
 keepalived_virtual_router_id: 51
 keepalived_advert_int: 1
+# VRRP password, at most 8 characters, usually vaulted.
 keepalived_password: ""
+# Virtual IP addresses, each entry needs an address, a prefix and an interface.
 keepalived_virtual_ipaddresses: []
+# Commands run by the MASTER and BACKUP notify scripts, for example conntrackd resync.
+keepalived_master_hooks: []
+keepalived_backup_hooks: []
+# Additional interfaces and scripts to track.
 keepalived_track_interfaces: []
 keepalived_track_scripts: []
 keepalived_preempt_delay: 0
+# Default health checks, the HA and VIP interfaces are always tracked when enabled.
 keepalived_health_checks_enabled: true
 keepalived_health_check_default_route: true
 keepalived_health_check_services: []
