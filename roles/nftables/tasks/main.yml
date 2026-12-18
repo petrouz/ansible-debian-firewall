@@ -1,6 +1,7 @@
 ---
 - name: Gather service facts
   ansible.builtin.service_facts:
+  when: ansible_facts.services is not defined
 
 - name: Configure nftables
   when: nftables_enabled
@@ -132,8 +133,6 @@
       ansible.builtin.apt:
         name: nftables
         state: present
-        update_cache: true
-        cache_valid_time: 3600
 
     - name: Deploy nftables configuration
       ansible.builtin.template:
@@ -152,12 +151,5 @@
         state: started
 
 - name: Disable nftables
+  ansible.builtin.include_tasks: disable.yml
   when: not nftables_enabled
-  block:
-    - name: Stop and disable nftables
-      ansible.builtin.systemd:
-        name: "{{ nftables_config.service | default('nftables') }}"
-        enabled: false
-        state: stopped
-      when:
-        - (nftables_config.service | default('nftables')) ~ '.service' in ansible_facts.services

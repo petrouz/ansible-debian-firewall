@@ -1,6 +1,7 @@
 ---
 - name: Gather service facts
   ansible.builtin.service_facts:
+  when: ansible_facts.services is not defined
 
 - name: Configure WireGuard
   when: wireguard_enabled
@@ -61,15 +62,6 @@
     - name: Manage WireGuard services
       ansible.builtin.include_tasks: service.yml
 
-- name: Disable WireGuard
+- name: Disable wireguard
+  ansible.builtin.include_tasks: disable.yml
   when: not wireguard_enabled
-  block:
-    - name: Stop and disable WireGuard tunnels
-      ansible.builtin.systemd:
-        name: "wg-quick@{{ item.name }}"
-        state: stopped
-        enabled: false
-      loop: "{{ wireguard_interfaces }}"
-      loop_control:
-        label: "{{ item.name }}"
-      when: ansible_facts.services['wg-quick@' ~ item.name ~ '.service'] is defined

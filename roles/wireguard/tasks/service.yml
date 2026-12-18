@@ -16,6 +16,7 @@
 
 - name: Gather service facts
   ansible.builtin.service_facts:
+  when: ansible_facts.services is not defined
 
 - name: Disable obsolete WireGuard tunnels
   ansible.builtin.systemd:

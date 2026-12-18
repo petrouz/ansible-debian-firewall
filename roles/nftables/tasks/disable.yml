@@ -1,0 +1,8 @@
+---
+- name: Stop and disable nftables
+  ansible.builtin.systemd:
+    name: "{{ nftables_config.service | default('nftables') }}"
+    enabled: false
+    state: stopped
+  when:
+    - (nftables_config.service | default('nftables')) ~ '.service' in ansible_facts.services

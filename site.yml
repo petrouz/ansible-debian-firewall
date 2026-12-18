@@ -2,6 +2,14 @@
 - name: Deploy Debian firewalls
   hosts: firewalls
   become: true
+  pre_tasks:
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
   roles:
     - { role: base, tags: [base] }
     - { role: network, tags: [network] }

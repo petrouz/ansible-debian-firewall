@@ -1,0 +1,12 @@
+---
+- name: Stop and disable conntrackd
+  ansible.builtin.systemd:
+    name: conntrackd
+    state: stopped
+    enabled: false
+  when: ansible_facts.services['conntrackd.service'] is defined
+
+- name: Remove conntrackd configuration
+  ansible.builtin.file:
+    path: /etc/conntrackd/conntrackd.conf
+    state: absent

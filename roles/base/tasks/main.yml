@@ -1,6 +1,7 @@
 ---
 - name: Gather service facts
   ansible.builtin.service_facts:
+  when: ansible_facts.services is not defined
 
 - name: Configure base system
   when: base_enabled

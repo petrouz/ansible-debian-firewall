@@ -1,6 +1,7 @@
 ---
 - name: Gather service facts
   ansible.builtin.service_facts:
+  when: ansible_facts.services is not defined
 
 - name: Configure conntrackd
   when: conntrackd_enabled
@@ -21,8 +22,6 @@
       ansible.builtin.apt:
         name: conntrackd
         state: present
-        update_cache: true
-        cache_valid_time: 3600
 
     - name: Load conntrack kernel modules
       community.general.modprobe:
@@ -50,16 +49,5 @@
   when: conntrackd_enabled
 
 - name: Disable conntrackd
+  ansible.builtin.include_tasks: disable.yml
   when: not conntrackd_enabled
-  block:
-    - name: Stop and disable conntrackd
-      ansible.builtin.systemd:
-        name: conntrackd
-        state: stopped
-        enabled: false
-      when: ansible_facts.services['conntrackd.service'] is defined
-
-    - name: Remove conntrackd configuration
-      ansible.builtin.file:
-        path: /etc/conntrackd/conntrackd.conf
-        state: absent

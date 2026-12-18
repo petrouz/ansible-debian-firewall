@@ -1,0 +1,16 @@
+---
+- name: Stop and disable keepalived
+  ansible.builtin.systemd:
+    name: keepalived
+    state: stopped
+    enabled: false
+  when: ansible_facts.services['keepalived.service'] is defined
+
+- name: Remove keepalived configuration
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/keepalived/keepalived.conf
+    - /usr/local/sbin/keepalived-master
+    - /usr/local/sbin/keepalived-backup

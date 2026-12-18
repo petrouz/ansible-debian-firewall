@@ -1,6 +1,7 @@
 ---
 - name: Gather service facts
   ansible.builtin.service_facts:
+  when: ansible_facts.services is not defined
 
 - name: Configure keepalived
   when: keepalived_enabled
@@ -48,8 +49,6 @@
       ansible.builtin.apt:
         name: keepalived
         state: present
-        update_cache: true
-        cache_valid_time: 3600
 
     - name: Deploy keepalived MASTER notify script
       ansible.builtin.template:
@@ -85,20 +84,5 @@
   when: keepalived_enabled
 
 - name: Disable keepalived
+  ansible.builtin.include_tasks: disable.yml
   when: not keepalived_enabled
-  block:
-    - name: Stop and disable keepalived
-      ansible.builtin.systemd:
-        name: keepalived
-        state: stopped
-        enabled: false
-      when: ansible_facts.services['keepalived.service'] is defined
-
-    - name: Remove keepalived configuration
-      ansible.builtin.file:
-        path: "{{ item }}"
-        state: absent
-      loop:
-        - /etc/keepalived/keepalived.conf
-        - /usr/local/sbin/keepalived-master
-        - /usr/local/sbin/keepalived-backup

@@ -1,6 +1,7 @@
 ---
 - name: Gather service facts
   ansible.builtin.service_facts:
+  when: ansible_facts.services is not defined
 
 - name: Configure strongSwan
   when: strongswan_enabled
@@ -24,8 +25,6 @@
       ansible.builtin.apt:
         name: "{{ strongswan_packages }}"
         state: present
-        update_cache: true
-        cache_valid_time: 3600
 
     - name: Deploy strongSwan secrets
       ansible.builtin.template:
@@ -75,20 +74,6 @@
     - strongswan_enabled
     - strongswan_ha_enabled | bool
 
-- name: Disable strongSwan
+- name: Disable strongswan
+  ansible.builtin.include_tasks: disable.yml
   when: not strongswan_enabled
-  block:
-    - name: Stop and disable strongSwan
-      ansible.builtin.systemd:
-        name: strongswan-starter
-        state: stopped
-        enabled: false
-      when: ansible_facts.services['strongswan-starter.service'] is defined
-
-    - name: Remove strongSwan configuration
-      ansible.builtin.file:
-        path: "{{ item }}"
-        state: absent
-      loop:
-        - /etc/ipsec.conf
-        - /etc/ipsec.secrets
