@@ -1,8 +1,20 @@
 ---
-- name: Restart WireGuard tunnels
+- name: Restart WireGuard tunnels (standalone)
+  listen: Restart WireGuard tunnels
   ansible.builtin.systemd:
     name: "wg-quick@{{ item.name }}"
     state: restarted
     enabled: true
   loop: "{{ wireguard_interfaces }}"
   when: not wireguard_ha_enabled | bool
+
+- name: Restart active WireGuard tunnels (HA)
+  listen: Restart WireGuard tunnels
+  ansible.builtin.systemd:
+    name: "wg-quick@{{ item.name }}"
+    state: restarted
+  loop: "{{ wireguard_interfaces }}"
+  when:
+    - wireguard_ha_enabled | bool
+    - ansible_facts.services['wg-quick@' ~ item.name ~ '.service'] is defined
+    - ansible_facts.services['wg-quick@' ~ item.name ~ '.service'].state == 'running'

@@ -3,7 +3,7 @@
   hosts: all
   gather_facts: true
   vars:
-    strongswan_enabled: false
+    strongswan_enabled: true
     strongswan_connections:
       peer:
         left: 10.10.10.3

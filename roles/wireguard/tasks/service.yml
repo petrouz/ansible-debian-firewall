@@ -13,3 +13,7 @@
     enabled: false
   loop: "{{ wireguard_interfaces }}"
   when: wireguard_ha_enabled | bool
+
+- name: Gather WireGuard service facts in HA
+  ansible.builtin.service_facts:
+  when: wireguard_ha_enabled | bool

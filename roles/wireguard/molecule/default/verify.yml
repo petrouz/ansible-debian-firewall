@@ -12,3 +12,12 @@
         that:
           - wireguard_config.stat.isreg
           - wireguard_config.stat.mode == "0600"
+    - name: Verify WireGuard private key
+      ansible.builtin.stat:
+        path: /etc/wireguard/wg0.key
+      register: wireguard_key
+    - name: Assert WireGuard private key
+      ansible.builtin.assert:
+        that:
+          - wireguard_key.stat.isreg
+          - wireguard_key.stat.mode == "0600"

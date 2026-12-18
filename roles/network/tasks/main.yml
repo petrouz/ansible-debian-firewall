@@ -33,10 +33,15 @@
     that:
       - route.interface is defined
       - route.destination is defined
+      - route.interface in network_route_interfaces
   loop: "{{ network_routes }}"
   loop_control:
     loop_var: route
     label: "{{ route.destination | default('unnamed') }}"
+  vars:
+    network_route_interfaces: >-
+      {{ (network_interfaces | map(attribute='name') | list)
+         + (network_vlans | selectattr('address', 'defined') | map(attribute='name') | list) }}
 
 - name: Configure VLAN netdevs
   ansible.builtin.template:
@@ -112,10 +117,21 @@
   when: vlan.address is not defined
   notify: Restart systemd-networkd
 
+- name: Create static route drop-in directories
+  ansible.builtin.file:
+    path: "/etc/systemd/network/10-{{ route_interface }}.network.d"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop: "{{ network_routes | map(attribute='interface') | unique | list }}"
+  loop_control:
+    loop_var: route_interface
+
 - name: Configure static routes
   ansible.builtin.template:
     src: routes.network.j2
-    dest: /etc/systemd/network/90-routes-{{ route_interface }}.network
+    dest: "/etc/systemd/network/10-{{ route_interface }}.network.d/90-routes.conf"
     owner: root
     group: root
     mode: '0644'
@@ -126,13 +142,29 @@
     routes: "{{ network_routes | selectattr('interface', 'equalto', route_interface) | list }}"
   notify: Restart systemd-networkd
 
-- name: Find managed static route files
+- name: Find legacy static route files
   ansible.builtin.find:
     paths: /etc/systemd/network
     patterns: "90-routes*.network"
+  register: network_legacy_route_files
+
+- name: Remove legacy static route files
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ network_legacy_route_files.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  notify: Restart systemd-networkd
+
+- name: Find managed static route drop-ins
+  ansible.builtin.find:
+    paths: /etc/systemd/network
+    patterns: "90-routes.conf"
+    recurse: true
   register: network_route_files
 
-- name: Remove obsolete static route files
+- name: Remove obsolete static route drop-ins
   ansible.builtin.file:
     path: "{{ item.path }}"
     state: absent
@@ -140,8 +172,11 @@
   loop_control:
     label: "{{ item.path | basename }}"
   vars:
-    network_route_filenames: "{{ network_routes | map(attribute='interface') | unique | map('regex_replace', '^(.*)$', '90-routes-\\1.network') | list }}"
-  when: item.path | basename not in network_route_filenames
+    network_route_paths: >-
+      {{ network_routes | map(attribute='interface') | unique
+         | map('regex_replace', '^', '/etc/systemd/network/10-')
+         | map('regex_replace', '$', '.network.d/90-routes.conf') | list }}
+  when: item.path not in network_route_paths
   notify: Restart systemd-networkd
 
 - name: Create sysctl directory

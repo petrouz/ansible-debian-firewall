@@ -1,5 +1,6 @@
 ---
 - name: Configure strongSwan
+  when: strongswan_enabled
   block:
     - name: Validate strongSwan connections
       ansible.builtin.assert:
@@ -54,6 +55,12 @@
   ansible.builtin.systemd:
     name: strongswan-starter
     enabled: false
+  when:
+    - strongswan_enabled
+    - keepalived_enabled | default(false)
+
+- name: Gather strongSwan service facts in HA
+  ansible.builtin.service_facts:
   when:
     - strongswan_enabled
     - keepalived_enabled | default(false)

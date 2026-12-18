@@ -28,7 +28,6 @@ nftables_default_input_rules:
 nftables_default_input_policy_rules:
   - ip protocol icmp drop
   - meta l4proto ipv6-icmp drop
-  - tcp dport 22 limit rate 10/minute burst 5 packets accept
   - tcp dport 22 drop
 
 nftables_default_forward_rules:

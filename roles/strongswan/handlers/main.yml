@@ -1,7 +1,18 @@
 ---
-- name: Restart strongSwan
+- name: Restart strongSwan (standalone)
+  listen: Restart strongSwan
   ansible.builtin.systemd:
     name: strongswan-starter
     state: restarted
     enabled: true
   when: not keepalived_enabled | default(false)
+
+- name: Restart active strongSwan (HA)
+  listen: Restart strongSwan
+  ansible.builtin.systemd:
+    name: strongswan-starter
+    state: restarted
+  when:
+    - keepalived_enabled | default(false)
+    - ansible_facts.services['strongswan-starter.service'] is defined
+    - ansible_facts.services['strongswan-starter.service'].state == 'running'

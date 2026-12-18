@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+- Fixed systemd-networkd static route drop-ins, WireGuard private key permissions, strongSwan enable gating and HA service handlers
+- Restricted nftables SSH access to explicit input rules instead of a global default accept
 - Added structured nftables services, hosts, groups and rules
 - Reworked nftables rule declarations: chain and action are inferred, `from`/`to` replace the interface keys, `rules` blocks share common matches, networks are named and DNAT expands services per port
 - Added support for Debian 13 and Debian 14

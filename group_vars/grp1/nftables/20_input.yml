@@ -2,6 +2,8 @@ nftables_input_rules:
   - from: lan
     rules:
       - source_network: lan
+        raw: tcp dport 22 limit rate 10/minute burst 5 packets
+      - source_network: lan
         raw: ip protocol ospf
       - raw: ip protocol 112
       - service: wireguard
@@ -13,6 +15,7 @@ nftables_input_rules:
   - from: wan
     source_network: mgmt
     rules:
+      - raw: tcp dport 22 limit rate 10/minute burst 5 packets
       - raw: ip protocol ospf
       - service: ipsec
       - raw: ip protocol esp

@@ -16,7 +16,7 @@
 
 - name: Generate shared private keys on primary
   ansible.builtin.shell:
-    cmd: "wg genkey > {{ wireguard_key_directory }}/{{ wg_interface.name }}.key"
+    cmd: "umask 077 && wg genkey > {{ wireguard_key_directory }}/{{ wg_interface.name }}.key"
     creates: "{{ wireguard_key_directory }}/{{ wg_interface.name }}.key"
   loop: "{{ wireguard_interfaces }}"
   loop_control:
@@ -58,7 +58,7 @@
 
 - name: Generate private keys locally
   ansible.builtin.shell:
-    cmd: "wg genkey > {{ wireguard_key_directory }}/{{ wg_interface.name }}.key"
+    cmd: "umask 077 && wg genkey > {{ wireguard_key_directory }}/{{ wg_interface.name }}.key"
     creates: "{{ wireguard_key_directory }}/{{ wg_interface.name }}.key"
   loop: "{{ wireguard_interfaces }}"
   loop_control:
@@ -66,6 +66,16 @@
   when:
     - wg_interface.private_key is not defined or wg_interface.private_key | length == 0
     - not wireguard_ha_enabled | bool
+
+- name: Secure private key permissions
+  ansible.builtin.file:
+    path: "{{ wireguard_key_directory }}/{{ wg_interface.name }}.key"
+    owner: root
+    group: root
+    mode: "0600"
+  loop: "{{ wireguard_interfaces }}"
+  loop_control:
+    loop_var: wg_interface
 
 - name: Compute public keys
   ansible.builtin.shell:

@@ -45,7 +45,8 @@
           - "'ct state invalid drop' in nftables_ruleset.stdout"
           - "'ct state established,related accept' in nftables_ruleset.stdout or 'ct state { established, related } accept' in nftables_ruleset.stdout"
           - "'iifname \\\"lo\\\" accept' in nftables_ruleset.stdout"
-          - "'tcp dport 22 limit rate 10/minute burst 5 packets accept' in nftables_ruleset.stdout"
+          - "'tcp dport 22 drop' in nftables_ruleset.stdout"
+          - "'tcp dport 22 limit rate 10/minute burst 5 packets accept' not in nftables_ruleset.stdout"
           - "'set web_tcp_ports' in nftables_ruleset.stdout"
           - "'set public_web' in nftables_ruleset.stdout"
 
