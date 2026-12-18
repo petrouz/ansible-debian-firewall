@@ -221,3 +221,46 @@ html,body{max-width:100%;overflow-x:hidden}
 .wiki-content img,.wiki-content table{max-width:100%}
 .wiki-content code{overflow-wrap:anywhere}
 
+
+/* style refinements */
+:root{--adf-accent:#dc2626;--adf-accent-dark:#b91c1c;--adf-ink:#0f172a;--adf-muted:#475569;--adf-line:#e2e8f0;--adf-surface:#f8fafc}
+html{scroll-behavior:smooth;scroll-padding-top:5.5rem}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-feature-settings:"kern","liga"}
+::selection{background:#fecaca;color:#7f1d1d}
+h1,h2,h3{letter-spacing:-.015em;text-wrap:balance}
+p{text-wrap:pretty}
+a{transition:color .15s ease,opacity .15s ease}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--adf-accent);outline-offset:3px;border-radius:2px}
+header.band-dark{position:sticky;top:0;z-index:40;background-color:rgba(241,245,249,.88);backdrop-filter:saturate(150%) blur(10px);-webkit-backdrop-filter:saturate(150%) blur(10px);box-shadow:0 1px 0 rgba(15,23,42,.08)}
+header.band-dark a{transition:color .15s ease,background-color .15s ease,transform .15s ease}
+.nav-link{position:relative}
+.nav-link:after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;background:var(--adf-accent);transform:scaleX(0);transform-origin:left;transition:transform .2s ease}
+.nav-link:hover:after{transform:scaleX(1)}
+#main{background:linear-gradient(180deg,var(--adf-surface) 0%,#fff 55%)}
+#main h1{text-wrap:balance}
+a.bg-red-600{transition:background-color .15s ease,transform .15s ease,box-shadow .15s ease}
+a.bg-red-600:hover{transform:translateY(-1px);box-shadow:0 8px 18px -8px rgba(220,38,38,.65)}
+a.bg-red-600:active{transform:translateY(0)}
+pre{position:relative;border-radius:.5rem;box-shadow:inset 0 0 0 1px rgba(148,163,184,.22);tab-size:2}
+pre code{font-variant-ligatures:none;font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+#playbook-console{scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.5) transparent}
+#playbook-console::-webkit-scrollbar{width:10px}
+#playbook-console::-webkit-scrollbar-thumb{background:rgba(148,163,184,.45);border-radius:999px}
+#playbook-console::-webkit-scrollbar-track{background:transparent}
+table{border-collapse:collapse}
+thead th{position:sticky;top:0;z-index:1;letter-spacing:.02em}
+tbody tr{transition:background-color .15s ease}
+tbody tr:nth-child(even){background:rgba(15,23,42,.02)}
+tbody tr:hover{background:rgba(220,38,38,.06)}
+tbody td{vertical-align:top}
+footer.band-dark{background-color:var(--adf-surface)}
+footer.band-dark a{transition:color .15s ease}
+footer.band-dark a:hover{color:var(--adf-accent)}
+.ico-gh{display:inline-flex;align-items:center;justify-content:center;transition:opacity .15s ease,transform .15s ease}
+.ico-gh:hover{transform:translateY(-1px)}
+.wordmark{letter-spacing:-.01em}
+.skip-link{position:absolute;left:-9999px;top:0;background:var(--adf-ink);color:#fff;padding:.5rem .75rem;z-index:100}
+.skip-link:focus{left:.5rem;top:.5rem}
+@media (max-width:640px){h1{line-height:1.15}pre{font-size:.78rem}}
+@media print{header.band-dark,footer.band-dark,#playbook-console{display:none}body{background:#fff;color:#000}}
