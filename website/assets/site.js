@@ -1,30 +1,5 @@
 (() => {
-  const root = document.documentElement;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const themeButtons = [...document.querySelectorAll('#theme-toggle, #theme-toggle-mobile')];
-
-  const applyTheme = (theme) => {
-    root.dataset.theme = theme;
-    themeButtons.forEach((button) => {
-      button.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
-      button.textContent = theme === 'dark' ? 'Light' : 'Dark';
-    });
-  };
-
-  let theme = localStorage.getItem('adf-theme');
-  if (!theme) {
-    theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-  applyTheme(theme);
-
-  themeButtons.forEach((button) => {
-    button.addEventListener('click', () => {
-      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      localStorage.setItem('adf-theme', next);
-      applyTheme(next);
-    });
-  });
-
   const progress = document.getElementById('progress');
   if (progress) {
     const update = () => {
