@@ -132,6 +132,18 @@
     <h2 class="text-2xl font-bold text-white">A real Ansible run</h2>
     <p class="mt-2 text-white max-w-2xl">The playbook applies the roles in order, validates the generated nftables policy before loading it and reports every task for both firewall nodes.</p>
 
+    <div class="mt-6 flex flex-wrap gap-2" role="group" aria-label="Play the output for one role">
+      <button type="button" class="console-tag is-active" data-console-tag="all">all</button>
+      <button type="button" class="console-tag" data-console-tag="base">base</button>
+      <button type="button" class="console-tag" data-console-tag="network">network</button>
+      <button type="button" class="console-tag" data-console-tag="nftables">nftables</button>
+      <button type="button" class="console-tag" data-console-tag="wireguard">wireguard</button>
+      <button type="button" class="console-tag" data-console-tag="strongswan">strongswan</button>
+      <button type="button" class="console-tag" data-console-tag="frr">frr</button>
+      <button type="button" class="console-tag" data-console-tag="conntrackd">conntrackd</button>
+      <button type="button" class="console-tag" data-console-tag="keepalived">keepalived</button>
+    </div>
+
     <figure class="mt-8">
       <div class="rounded-2xl border border-slate-700 shadow-lg overflow-hidden bg-black" role="img" aria-label="ansible-debian-firewall playbook preview">
         <div class="flex items-center gap-2 px-3 py-2 bg-slate-900 border-b border-slate-700">

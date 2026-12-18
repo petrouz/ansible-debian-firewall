@@ -264,3 +264,9 @@ footer.band-dark a:hover{color:var(--adf-accent)}
 .skip-link:focus{left:.5rem;top:.5rem}
 @media (max-width:640px){h1{line-height:1.15}pre{font-size:.78rem}}
 @media print{header.band-dark,footer.band-dark,#playbook-console{display:none}body{background:#fff;color:#000}}
+
+/* console role buttons */
+.console-tag{font-size:.75rem;padding:.35rem .65rem;border:1px solid #fca5a5;border-radius:.25rem;background:transparent;color:#fff;cursor:pointer;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+.console-tag:hover{background:#b91c1c;border-color:#b91c1c}
+.console-tag.is-active{background:#fff;color:#b91c1c;border-color:#fff;font-weight:600}
+.console-tag:focus-visible{outline:2px solid #fff;outline-offset:2px}
