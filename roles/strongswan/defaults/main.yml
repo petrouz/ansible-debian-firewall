@@ -9,5 +9,5 @@ strongswan_connections: {}
 # Enable strongSwan, disabling stops the service and removes the configuration.
 strongswan_enabled: false
 # In HA, autostart is left to keepalived.
-strongswan_ha_enabled: "{{ keepalived_enabled | default(false) }}"
+strongswan_ha_enabled: false
 strongswan_uniqueids: "no"

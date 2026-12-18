@@ -1,5 +1,8 @@
 ---
 - name: Apply systemd-networkd configuration
+  when:
+    - ansible_facts.services['systemd-networkd.service'] is defined
+    - ansible_facts.services['systemd-networkd.service'].state == 'running'
   block:
     - name: Reload systemd-networkd configuration
       ansible.builtin.command:

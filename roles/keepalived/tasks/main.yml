@@ -1,20 +1,48 @@
 ---
+- name: Gather service facts
+  ansible.builtin.service_facts:
+
 - name: Configure keepalived
-  when:
-    - keepalived_enabled
+  when: keepalived_enabled
   block:
     - name: Validate keepalived variables
       ansible.builtin.assert:
         that:
           - keepalived_node_id is defined
+          - keepalived_node_id | string | length > 0
           - keepalived_ha_interface is defined
+          - keepalived_ha_interface | string | length > 0
+          - keepalived_ha_interface in ansible_facts.interfaces | default([])
           - keepalived_ha_address is defined
+          - keepalived_ha_address | string | length > 0
           - keepalived_peer_ha_address is defined
+          - keepalived_peer_ha_address | string | length > 0
           - keepalived_priority is defined
+          - keepalived_priority | int >= 1
+          - keepalived_priority | int <= 254
+          - keepalived_virtual_router_id | int >= 1
+          - keepalived_virtual_router_id | int <= 255
           - keepalived_virtual_ipaddresses | length > 0
+          - keepalived_virtual_ipaddresses | map(attribute='address') | unique | length == keepalived_virtual_ipaddresses | length
           - keepalived_password | length > 0
           - keepalived_password | length <= 8
-        fail_msg: "keepalived requires node_id, HA addresses, VIPs and an 8-character VRRP password."
+        fail_msg: "keepalived requires node_id, HA addresses on an existing interface, VIPs and an 8-character VRRP password."
+
+    - name: Validate keepalived virtual IP addresses
+      ansible.builtin.assert:
+        that:
+          - vip.address is defined
+          - vip.address | string | length > 0
+          - vip.prefix is defined
+          - vip.prefix | int >= 0
+          - vip.prefix | int <= 128
+          - vip.interface is defined
+          - vip.interface in ansible_facts.interfaces | default([])
+        fail_msg: "Each keepalived VIP needs an address, a prefix and an existing interface."
+      loop: "{{ keepalived_virtual_ipaddresses }}"
+      loop_control:
+        loop_var: vip
+        label: "{{ vip.address | default('unnamed') }}"
 
     - name: Install keepalived
       ansible.builtin.apt:
@@ -54,8 +82,7 @@
     name: keepalived
     state: started
     enabled: true
-  when:
-    - keepalived_enabled
+  when: keepalived_enabled
 
 - name: Disable keepalived
   when: not keepalived_enabled
@@ -65,6 +92,7 @@
         name: keepalived
         state: stopped
         enabled: false
+      when: ansible_facts.services['keepalived.service'] is defined
 
     - name: Remove keepalived configuration
       ansible.builtin.file:

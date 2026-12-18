@@ -1,60 +1,162 @@
 ---
-- name: Validate nftables references
-  ansible.builtin.assert:
-    that:
-      - item.service is not defined or item.service in nftables_services
-      - item.destination_host is not defined or item.destination_host in nftables_hosts
-      - item.dnat_to is not defined or item.dnat_to in nftables_hosts
-      - item.source_group is not defined or item.source_group in nftables_host_groups
-      - item.destination_group is not defined or item.destination_group in nftables_host_groups
-      - item.source_network is not defined or '/' in item.source_network or item.source_network in nftables_networks
-      - item.destination_network is not defined or '/' in item.destination_network or item.destination_network in nftables_networks
-    fail_msg: "Rule references an undefined nftables object."
-  loop: "{{ nftables_effective_rules }}"
-  vars:
-    nftables_effective_rules: >-
-      {{ (nftables_input_rules | default([]) | nftables_expand('input', nftables_services))
-         + (nftables_forward_rules | default([]) | nftables_expand('forward', nftables_services))
-         + (nftables_nat_rules | default([]) | nftables_expand('nat', nftables_services))
-         + (nftables_rules | default([]) | nftables_expand('generic', nftables_services)) }}
-  loop_control:
-    label: "{{ item | to_json }}"
-
-- name: Install nftables
-  ansible.builtin.apt:
-    name: nftables
-    state: present
-    update_cache: true
-    cache_valid_time: 3600
-  when: nftables_enabled
-
-- name: Deploy nftables configuration
-  ansible.builtin.template:
-    src: nftables.conf.j2
-    dest: "{{ nftables_config.path | default('/etc/nftables.conf') }}"
-    owner: root
-    group: root
-    mode: "0640"
-    validate: "nft -c -f %s"
-  when: nftables_enabled
-  notify: Reload nftables
-
-- name: Enable nftables
-  ansible.builtin.systemd:
-    name: "{{ nftables_config.service | default('nftables') }}"
-    enabled: true
-    state: started
-  when: nftables_enabled
-
 - name: Gather service facts
   ansible.builtin.service_facts:
-  when: not nftables_enabled
+
+- name: Configure nftables
+  when: nftables_enabled
+  block:
+    - name: Validate nftables configuration
+      ansible.builtin.assert:
+        that:
+          - nftables_config is mapping
+          - nftables_config.tables is defined
+          - nftables_config.tables is mapping
+          - nftables_config.tables | length > 0
+          - nftables_config.path | default('/etc/nftables.conf') | string | length > 0
+          - nftables_config.service | default('nftables') | string | length > 0
+        fail_msg: "nftables requires a configuration path, a service name and at least one table."
+
+    - name: Validate nftables tables
+      ansible.builtin.assert:
+        that:
+          - table.key | string | length > 0
+          - table.value.type | default('inet') in ['inet', 'ip', 'ip6', 'arp', 'bridge', 'netdev']
+          - table.value.chains is defined
+          - table.value.chains is mapping
+          - table.value.chains | length > 0
+        fail_msg: "Each nftables table needs a supported type and at least one chain."
+      loop: "{{ nftables_config.tables | dict2items }}"
+      loop_control:
+        loop_var: table
+        label: "{{ table.key }}"
+
+    - name: Validate nftables chains
+      ansible.builtin.assert:
+        that:
+          - chain.key | string | length > 0
+          - chain.value.hook is not defined or chain.value.hook in ['input', 'forward', 'output', 'prerouting', 'postrouting']
+          - chain.value.policy is not defined or chain.value.policy in ['accept', 'drop']
+          - chain.value.type | default('filter') in ['filter', 'nat', 'route']
+        fail_msg: "Each nftables chain needs a valid name, hook, policy and type."
+      loop: >-
+        {{ nftables_config.tables.values()
+           | map(attribute='chains')
+           | map('dict2items')
+           | flatten(levels=1) }}
+      loop_control:
+        loop_var: chain
+        label: "{{ chain.key }}"
+
+    - name: Validate nftables interface aliases
+      ansible.builtin.assert:
+        that:
+          - item.key | string | length > 0
+          - item.value | string | length > 0
+          - item.value is match('^[^\s]+$')
+        fail_msg: "Each nftables interface alias needs a name and a valid interface."
+      loop: "{{ nftables_interfaces | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Validate nftables host groups
+      ansible.builtin.assert:
+        that:
+          - group.value.hosts | default([]) is not string
+          - group.value.hosts | default([]) | difference(nftables_hosts.keys() | list) | length == 0
+        fail_msg: "Each nftables host group must only reference defined hosts."
+      loop: "{{ nftables_host_groups | dict2items }}"
+      loop_control:
+        loop_var: group
+        label: "{{ group.key }}"
+
+    - name: Validate nftables services
+      ansible.builtin.assert:
+        that:
+          - service.value.protocols is defined
+          - service.value.protocols is mapping
+          - service.value.protocols | length > 0
+        fail_msg: "Each nftables service needs at least one protocol."
+      loop: "{{ nftables_services | dict2items }}"
+      loop_control:
+        loop_var: service
+        label: "{{ service.key }}"
+
+    - name: Validate nftables service protocols
+      ansible.builtin.assert:
+        that:
+          - protocol.key in ['tcp', 'udp', 'sctp', 'dccp']
+          - protocol.value | length > 0
+        fail_msg: "Each nftables service protocol must be supported and define ports."
+      loop: >-
+        {{ nftables_services.values()
+           | map(attribute='protocols')
+           | map('dict2items')
+           | flatten(levels=1) }}
+      loop_control:
+        loop_var: protocol
+        label: "{{ protocol.key }}"
+
+    - name: Validate nftables references
+      ansible.builtin.assert:
+        that:
+          - item.service is not defined or item.service in nftables_services
+          - item.destination_host is not defined or item.destination_host in nftables_hosts
+          - item.dnat_to is not defined or item.dnat_to in nftables_hosts
+          - item.source_group is not defined or item.source_group in nftables_host_groups
+          - item.destination_group is not defined or item.destination_group in nftables_host_groups
+          - item.source_network is not defined or '/' in item.source_network or item.source_network in nftables_networks
+          - item.destination_network is not defined or '/' in item.destination_network or item.destination_network in nftables_networks
+          - item.source_interface is not defined or item.source_interface is match('^[^\s]+$')
+          - item.destination_interface is not defined or item.destination_interface is match('^[^\s]+$')
+          - item.action in ['accept', 'drop', 'reject', 'dnat', 'masquerade']
+          - item.chain in nftables_defined_chains
+        fail_msg: "Rule references an undefined nftables object or chain."
+      loop: "{{ nftables_effective_rules }}"
+      vars:
+        nftables_effective_rules: >-
+          {{ (nftables_input_rules | default([]) | nftables_expand('input', nftables_services))
+             + (nftables_forward_rules | default([]) | nftables_expand('forward', nftables_services))
+             + (nftables_nat_rules | default([]) | nftables_expand('nat', nftables_services))
+             + (nftables_rules | default([]) | nftables_expand('generic', nftables_services)) }}
+        nftables_defined_chains: >-
+          {{ nftables_config.tables.values()
+             | map(attribute='chains')
+             | map('keys')
+             | flatten(levels=1)
+             | unique | list }}
+      loop_control:
+        label: "{{ item | to_json }}"
+
+    - name: Install nftables
+      ansible.builtin.apt:
+        name: nftables
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Deploy nftables configuration
+      ansible.builtin.template:
+        src: nftables.conf.j2
+        dest: "{{ nftables_config.path | default('/etc/nftables.conf') }}"
+        owner: root
+        group: root
+        mode: "0640"
+        validate: "nft -c -f %s"
+      notify: Reload nftables
+
+    - name: Enable nftables
+      ansible.builtin.systemd:
+        name: "{{ nftables_config.service | default('nftables') }}"
+        enabled: true
+        state: started
 
 - name: Disable nftables
-  ansible.builtin.systemd:
-    name: "{{ nftables_config.service | default('nftables') }}"
-    enabled: false
-    state: stopped
-  when:
-    - not nftables_enabled
-    - (nftables_config.service | default('nftables')) ~ '.service' in ansible_facts.services
+  when: not nftables_enabled
+  block:
+    - name: Stop and disable nftables
+      ansible.builtin.systemd:
+        name: "{{ nftables_config.service | default('nftables') }}"
+        enabled: false
+        state: stopped
+      when:
+        - (nftables_config.service | default('nftables')) ~ '.service' in ansible_facts.services

@@ -1,4 +1,5 @@
 ---
+network_enabled: false
 # Interfaces managed by systemd-networkd, each entry needs a name and either an address or dhcp: true.
 network_interfaces: []
 # VLANs, each entry needs a name and an id, address is optional.

@@ -1,20 +1,32 @@
 ---
 - name: Restart ssh
-  ansible.builtin.service:
+  ansible.builtin.systemd:
     name: ssh
     state: restarted
+  when:
+    - ansible_facts.services['ssh.service'] is defined
+    - ansible_facts.services['ssh.service'].state == 'running'
 
 - name: Restart rsyslog
-  ansible.builtin.service:
-    name: "rsyslog"
+  ansible.builtin.systemd:
+    name: rsyslog
     state: restarted
+  when:
+    - ansible_facts.services['rsyslog.service'] is defined
+    - ansible_facts.services['rsyslog.service'].state == 'running'
 
 - name: Restart chrony
-  ansible.builtin.service:
-    name: "chrony"
+  ansible.builtin.systemd:
+    name: chrony
     state: restarted
+  when:
+    - ansible_facts.services['chrony.service'] is defined
+    - ansible_facts.services['chrony.service'].state == 'running'
 
 - name: Restart snmpd
-  ansible.builtin.service:
-    name: "snmpd"
+  ansible.builtin.systemd:
+    name: snmpd
     state: restarted
+  when:
+    - ansible_facts.services['snmpd.service'] is defined
+    - ansible_facts.services['snmpd.service'].state == 'running'

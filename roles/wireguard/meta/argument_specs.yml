@@ -1,0 +1,24 @@
+---
+argument_specs:
+  main:
+    short_description: Configure WireGuard tunnels
+    description:
+      - Install WireGuard, manage private keys and deploy tunnel configuration with optional HA key sharing.
+    author: Petrouz
+    options:
+      wireguard_enabled:
+        type: bool
+        description: Enable the WireGuard role.
+      wireguard_interfaces:
+        type: list
+        elements: dict
+        description: WireGuard interface definitions.
+      wireguard_key_directory:
+        type: path
+        description: Directory storing keys and tunnel configuration.
+      wireguard_ha_enabled:
+        type: bool
+        description: Share generated private keys from a primary node.
+      wireguard_ha_primary:
+        type: str
+        description: Inventory host used as the key primary in HA mode.

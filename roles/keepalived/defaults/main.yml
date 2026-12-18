@@ -2,6 +2,11 @@
 # Enable keepalived, disabling stops the service and removes the configuration.
 keepalived_enabled: false
 # VRRP instance settings.
+keepalived_node_id: "{{ inventory_hostname }}"
+keepalived_priority: 100
+keepalived_ha_interface: ""
+keepalived_ha_address: ""
+keepalived_peer_ha_address: ""
 keepalived_state: BACKUP
 keepalived_nopreempt: true
 keepalived_virtual_router_id: 51

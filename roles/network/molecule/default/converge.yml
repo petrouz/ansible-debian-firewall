@@ -3,6 +3,7 @@
   hosts: all
   gather_facts: true
   vars:
+    network_enabled: true
     network_interfaces: []
     network_routes: []
     network_sysctls: {}

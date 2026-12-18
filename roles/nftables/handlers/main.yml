@@ -1,5 +1,8 @@
 ---
 - name: Reload nftables
-  ansible.builtin.service:
+  ansible.builtin.systemd:
     name: "{{ nftables_config.service | default('nftables') }}"
     state: reloaded
+  when:
+    - (nftables_config.service | default('nftables')) ~ '.service' in ansible_facts.services
+    - ansible_facts.services[(nftables_config.service | default('nftables')) ~ '.service'].state == 'running'

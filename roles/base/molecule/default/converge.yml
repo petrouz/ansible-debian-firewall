@@ -2,6 +2,8 @@
 - name: Converge
   hosts: all
   gather_facts: true
+  vars:
+    base_enabled: true
   tasks:
     - name: Include base role
       ansible.builtin.include_role:

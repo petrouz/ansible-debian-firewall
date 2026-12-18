@@ -1,5 +1,8 @@
 ---
 - name: Reload FRR configuration
+  when:
+    - ansible_facts.services['frr.service'] is defined
+    - ansible_facts.services['frr.service'].state == 'running'
   block:
     - name: Test FRR configuration
       ansible.builtin.command:
@@ -12,11 +15,14 @@
       changed_when: true
   rescue:
     - name: Restart FRR after reload failure
-      ansible.builtin.service:
+      ansible.builtin.systemd:
         name: frr
         state: restarted
 
 - name: Restart FRR
-  ansible.builtin.service:
+  ansible.builtin.systemd:
     name: frr
     state: restarted
+  when:
+    - ansible_facts.services['frr.service'] is defined
+    - ansible_facts.services['frr.service'].state == 'running'

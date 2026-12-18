@@ -1,5 +1,8 @@
 ---
 - name: Restart conntrackd
-  ansible.builtin.service:
+  ansible.builtin.systemd:
     name: conntrackd
     state: restarted
+  when:
+    - ansible_facts.services['conntrackd.service'] is defined
+    - ansible_facts.services['conntrackd.service'].state == 'running'

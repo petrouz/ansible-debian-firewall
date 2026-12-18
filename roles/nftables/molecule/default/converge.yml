@@ -3,6 +3,7 @@
   hosts: all
   gather_facts: true
   vars:
+    nftables_enabled: true
     nftables_config:
       path: /etc/nftables.conf
       tables:

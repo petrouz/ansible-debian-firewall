@@ -1,0 +1,31 @@
+---
+argument_specs:
+  main:
+    short_description: Configure conntrackd state synchronization
+    description:
+      - Install conntrackd and configure multicast connection tracking synchronization.
+    author: Petrouz
+    options:
+      conntrackd_enabled:
+        type: bool
+        description: Enable the conntrackd role.
+      conntrackd_multicast_address:
+        type: str
+        description: Multicast address used for synchronization.
+      conntrackd_multicast_group:
+        type: int
+        description: Multicast port used for synchronization.
+      conntrackd_ha_interface:
+        type: str
+        description: Interface used for state synchronization.
+      conntrackd_ha_address:
+        type: str
+        description: Local address used for state synchronization.
+      conntrackd_ignore_addresses:
+        type: list
+        elements: str
+        description: Addresses ignored by the synchronization filter.
+      conntrackd_filter_protocols:
+        type: list
+        elements: str
+        description: Protocols accepted by the synchronization filter.

@@ -1,0 +1,92 @@
+---
+argument_specs:
+  main:
+    short_description: Configure keepalived VRRP high availability
+    description:
+      - Install keepalived and configure a VRRP instance, virtual IP addresses and notify hooks.
+    author: Petrouz
+    options:
+      keepalived_enabled:
+        type: bool
+        description: Enable the keepalived role.
+      keepalived_node_id:
+        type: str
+        description: Unique VRRP router identifier for the node.
+      keepalived_state:
+        type: str
+        choices:
+          - MASTER
+          - BACKUP
+        description: Initial VRRP state.
+      keepalived_priority:
+        type: int
+        description: VRRP priority for the node.
+      keepalived_ha_interface:
+        type: str
+        description: Interface used for VRRP traffic.
+      keepalived_ha_address:
+        type: str
+        description: Local VRRP source address.
+      keepalived_peer_ha_address:
+        type: str
+        description: Peer VRRP unicast address.
+      keepalived_nopreempt:
+        type: bool
+        description: Enable nopreempt on the VRRP instance.
+      keepalived_virtual_router_id:
+        type: int
+        description: VRRP virtual router identifier.
+      keepalived_advert_int:
+        type: int
+        description: VRRP advertisement interval.
+      keepalived_password:
+        type: str
+        description: VRRP authentication password.
+      keepalived_virtual_ipaddresses:
+        type: list
+        elements: dict
+        description: Virtual IP addresses managed by VRRP.
+      keepalived_track_interfaces:
+        type: list
+        elements: str
+        description: Interfaces tracked by VRRP health checks.
+      keepalived_track_scripts:
+        type: list
+        elements: dict
+        description: Custom VRRP scripts.
+      keepalived_preempt_delay:
+        type: int
+        description: Optional preemption delay in seconds.
+      keepalived_master_hooks:
+        type: list
+        elements: str
+        description: Commands executed by the MASTER notify script.
+      keepalived_backup_hooks:
+        type: list
+        elements: str
+        description: Commands executed by the BACKUP notify script.
+      keepalived_health_checks_enabled:
+        type: bool
+        description: Enable the built-in keepalived health checks.
+      keepalived_health_check_default_route:
+        type: bool
+        description: Monitor presence of a default route.
+      keepalived_health_check_services:
+        type: list
+        elements: str
+        description: Services monitored by keepalived health checks.
+      keepalived_health_check_interval:
+        type: int
+        description: Interval in seconds between health checks.
+      keepalived_health_check_route_weight:
+        type: int
+        description: VRRP weight applied when the default route check fails.
+      keepalived_health_check_service_weight:
+        type: int
+        description: VRRP weight applied when a service check fails.
+      keepalived_health_check_fall:
+        type: int
+        description: Failures required before a health check is considered failed.
+      keepalived_health_check_rise:
+        type: int
+        description: Successes required before a health check is considered healthy.

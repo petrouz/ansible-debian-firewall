@@ -1,0 +1,24 @@
+---
+argument_specs:
+  main:
+    short_description: Configure strongSwan IPsec tunnels
+    description:
+      - Install strongSwan and configure IPsec connections and PSK secrets.
+    author: Petrouz
+    options:
+      strongswan_packages:
+        type: list
+        elements: str
+        description: Packages installed for strongSwan.
+      strongswan_connections:
+        type: dict
+        description: Connection definitions keyed by connection name.
+      strongswan_enabled:
+        type: bool
+        description: Enable the strongSwan role.
+      strongswan_ha_enabled:
+        type: bool
+        description: Disable automatic service startup for HA operation.
+      strongswan_uniqueids:
+        type: str
+        description: Value for the uniqueids strongSwan setting.

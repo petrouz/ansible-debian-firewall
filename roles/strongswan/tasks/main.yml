@@ -1,15 +1,20 @@
 ---
+- name: Gather service facts
+  ansible.builtin.service_facts:
+
 - name: Configure strongSwan
   when: strongswan_enabled
   block:
     - name: Validate strongSwan connections
       ansible.builtin.assert:
         that:
-          - item.value.left is defined
-          - item.value.right is defined
-          - item.value.leftsubnet is defined
-          - item.value.rightsubnet is defined
-          - item.value.authby | default('psk') != 'psk' or item.value.psk is defined
+          - item.key | string | length > 0
+          - item.value.left is defined and item.value.left | string | length > 0
+          - item.value.right is defined and item.value.right | string | length > 0
+          - item.value.leftsubnet is defined and item.value.leftsubnet | string | length > 0
+          - item.value.rightsubnet is defined and item.value.rightsubnet | string | length > 0
+          - item.value.authby | default('psk') in ['psk']
+          - item.value.authby | default('psk') != 'psk' or (item.value.psk is defined and item.value.psk | string | length > 0)
         fail_msg: "Each strongSwan connection needs left, right, subnets and a PSK when authby is psk."
       loop: "{{ strongswan_connections | dict2items }}"
       loop_control:
@@ -60,7 +65,7 @@
     enabled: true
   when:
     - strongswan_enabled
-    - not keepalived_enabled | default(false)
+    - not strongswan_ha_enabled | bool
 
 - name: Disable strongSwan autostart in HA
   ansible.builtin.systemd:
@@ -68,13 +73,7 @@
     enabled: false
   when:
     - strongswan_enabled
-    - keepalived_enabled | default(false)
-
-- name: Gather strongSwan service facts in HA
-  ansible.builtin.service_facts:
-  when:
-    - strongswan_enabled
-    - keepalived_enabled | default(false)
+    - strongswan_ha_enabled | bool
 
 - name: Disable strongSwan
   when: not strongswan_enabled
@@ -84,6 +83,7 @@
         name: strongswan-starter
         state: stopped
         enabled: false
+      when: ansible_facts.services['strongswan-starter.service'] is defined
 
     - name: Remove strongSwan configuration
       ansible.builtin.file:

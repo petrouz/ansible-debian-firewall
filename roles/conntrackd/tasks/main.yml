@@ -1,17 +1,20 @@
 ---
+- name: Gather service facts
+  ansible.builtin.service_facts:
+
 - name: Configure conntrackd
-  when:
-    - conntrackd_enabled
+  when: conntrackd_enabled
   block:
     - name: Validate conntrackd variables
       ansible.builtin.assert:
         that:
-          - conntrackd_ha_interface | length > 0
-          - conntrackd_ha_address | length > 0
+          - conntrackd_ha_interface | string | length > 0
+          - conntrackd_ha_address | string | length > 0
           - conntrackd_multicast_address is match('^239[.]')
           - conntrackd_multicast_group | int >= 1
           - conntrackd_multicast_group | int <= 65535
           - conntrackd_ha_interface in ansible_facts.interfaces | default([])
+          - conntrackd_filter_protocols | length > 0
         fail_msg: "conntrackd requires an existing HA interface, an HA address and a valid multicast group."
 
     - name: Install conntrackd
@@ -54,6 +57,7 @@
         name: conntrackd
         state: stopped
         enabled: false
+      when: ansible_facts.services['conntrackd.service'] is defined
 
     - name: Remove conntrackd configuration
       ansible.builtin.file:

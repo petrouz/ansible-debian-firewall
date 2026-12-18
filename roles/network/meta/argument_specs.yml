@@ -1,0 +1,37 @@
+---
+argument_specs:
+  main:
+    short_description: Configure systemd-networkd networking
+    description:
+      - Configure interfaces, VLANs, bonds, static routes, DNS and sysctl parameters with systemd-networkd.
+    author: Petrouz
+    options:
+      network_enabled:
+        type: bool
+        description: Enable the network role.
+      network_interfaces:
+        type: list
+        elements: dict
+        description: Network interface definitions.
+      network_vlans:
+        type: list
+        elements: dict
+        description: VLAN definitions.
+      network_bonds:
+        type: list
+        elements: dict
+        description: Bond definitions.
+      network_routes:
+        type: list
+        elements: dict
+        description: Static route definitions.
+      network_dns_servers:
+        type: list
+        elements: str
+        description: DNS servers applied to interfaces.
+      network_fail_on_conflicting_managers:
+        type: bool
+        description: Fail when a conflicting network manager is running.
+      network_sysctls:
+        type: dict
+        description: Persistent sysctl parameters.

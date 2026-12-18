@@ -1,0 +1,66 @@
+---
+argument_specs:
+  main:
+    short_description: Configure nftables firewall rules
+    description:
+      - Configure nftables tables, chains, sets, services, hosts and generic rules.
+    author: Petrouz
+    options:
+      nftables_enabled:
+        type: bool
+        description: Enable the nftables role.
+      nftables_config:
+        type: dict
+        description: nftables configuration path, service name, variables and tables.
+      nftables_interfaces:
+        type: dict
+        description: Interface alias mapping.
+      nftables_services:
+        type: dict
+        description: Service protocol and port definitions.
+      nftables_hosts:
+        type: dict
+        description: Named host addresses.
+      nftables_host_groups:
+        type: dict
+        description: Named host groups.
+      nftables_networks:
+        type: dict
+        description: Named network address lists.
+      nftables_rules:
+        type: list
+        elements: dict
+        description: Generic rules with an explicit chain.
+      nftables_input_rules:
+        type: list
+        elements: dict
+        description: Input chain rules.
+      nftables_forward_rules:
+        type: list
+        elements: dict
+        description: Forward chain rules.
+      nftables_nat_rules:
+        type: list
+        elements: dict
+        description: NAT rules.
+      nftables_log_dropped:
+        type: bool
+        description: Log dropped packets on chains with a drop policy.
+      nftables_log_prefix:
+        type: str
+        description: Prefix used for drop log messages.
+      nftables_log_rate:
+        type: str
+        description: Rate limit for drop log messages.
+      nftables_default_input_rules:
+        type: list
+        elements: str
+        description: Default rules inserted at the start of input chains.
+      nftables_default_input_policy_rules:
+        type: list
+        elements: str
+        description: Default rules inserted at the end of input chains.
+      nftables_default_forward_rules:
+        type: list
+        elements: str
+        description: Default rules inserted at the start of forward chains.

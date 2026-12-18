@@ -1,4 +1,7 @@
 ---
+- name: Gather service facts
+  ansible.builtin.service_facts:
+
 - name: Configure FRR
   when: frr_enabled
   block:
@@ -7,7 +10,8 @@
         that:
           - frr_daemons | length > 0
           - "'zebra' in frr_daemons"
-        fail_msg: "FRR requires the zebra daemon."
+          - frr_daemons | difference(['zebra', 'bgpd', 'ospfd', 'ospf6d', 'bfdd', 'staticd']) | length == 0
+        fail_msg: "FRR requires the zebra daemon and only supported daemon names."
 
     - name: Install FRR
       ansible.builtin.apt:
@@ -69,6 +73,7 @@
         name: frr
         state: stopped
         enabled: false
+      when: ansible_facts.services['frr.service'] is defined
 
     - name: Remove FRR configuration
       ansible.builtin.file:

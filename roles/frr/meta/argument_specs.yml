@@ -1,0 +1,27 @@
+---
+argument_specs:
+  main:
+    short_description: Configure FRRouting
+    description:
+      - Install FRR and configure enabled daemons and routing protocol configuration.
+    author: Petrouz
+    options:
+      frr_enabled:
+        type: bool
+        description: Enable the FRR role.
+      frr_daemons:
+        type: list
+        elements: str
+        description: FRR daemons to enable.
+      frr_configs:
+        type: dict
+        description: Routing configuration blocks keyed by protocol.
+      frr_version:
+        type: str
+        description: Explicit FRR major.minor version.
+      frr_ipv6_forwarding:
+        type: bool
+        description: Enable IPv6 forwarding in FRR.
+      frr_log_level:
+        type: str
+        description: FRR syslog log level.

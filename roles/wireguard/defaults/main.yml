@@ -15,6 +15,5 @@ wireguard_key_directory: /etc/wireguard
 #       address: 10.0.0.1/30
 #
 # In HA, keys are generated on the primary and copied to the other nodes.
-wireguard_ha_enabled: "{{ keepalived_enabled | default(false) }}"
-wireguard_group: "{{ group_names | first | default('all') }}"
-wireguard_ha_primary: "{{ groups[wireguard_group] | sort | first }}"
+wireguard_ha_enabled: false
+wireguard_ha_primary: ""

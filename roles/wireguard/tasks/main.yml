@@ -1,16 +1,75 @@
 ---
-- name: Install WireGuard
-  ansible.builtin.include_tasks: install.yml
-  when: wireguard_enabled
+- name: Gather service facts
+  ansible.builtin.service_facts:
 
-- name: Manage WireGuard keys
-  ansible.builtin.include_tasks: keys.yml
+- name: Configure WireGuard
   when: wireguard_enabled
+  block:
+    - name: Validate WireGuard interfaces
+      ansible.builtin.assert:
+        that:
+          - wireguard_interfaces | length > 0
+          - wg_interface.name is defined
+          - wg_interface.name | string | length > 0
+          - wg_interface.address is defined or wg_interface.addresses is defined
+          - wg_interface.private_key is not defined or wg_interface.private_key | string | length > 0
+        fail_msg: "Each WireGuard interface needs a name, an address and a non-empty private key when provided."
+      loop: "{{ wireguard_interfaces }}"
+      loop_control:
+        loop_var: wg_interface
+        label: "{{ wg_interface.name | default('unnamed') }}"
 
-- name: Configure WireGuard tunnels
-  ansible.builtin.include_tasks: configuration.yml
-  when: wireguard_enabled
+    - name: Validate WireGuard interface names
+      ansible.builtin.assert:
+        that:
+          - wireguard_interfaces | map(attribute='name') | unique | length == wireguard_interfaces | length
+        fail_msg: "WireGuard interface names must be unique."
 
-- name: Manage WireGuard services
-  ansible.builtin.include_tasks: service.yml
-  when: wireguard_enabled
+    - name: Validate WireGuard peers
+      ansible.builtin.assert:
+        that:
+          - peer.public_key is defined
+          - peer.public_key | string | length > 0
+          - peer.allowed_ips is defined
+          - peer.allowed_ips | length > 0
+        fail_msg: "Each WireGuard peer requires a public_key and allowed_ips."
+      loop: >-
+        {{ wireguard_interfaces | selectattr('peers', 'defined')
+           | map(attribute='peers')
+           | flatten(levels=1) }}
+      loop_control:
+        loop_var: peer
+        label: "{{ peer.public_key | default('unnamed') | truncate(20, true, '') }}"
+
+    - name: Validate WireGuard HA configuration
+      ansible.builtin.assert:
+        that:
+          - wireguard_ha_primary | string | length > 0
+          - wireguard_ha_primary in groups['all']
+        fail_msg: "wireguard_ha_primary must name an inventory host when wireguard_ha_enabled is true."
+      when: wireguard_ha_enabled | bool
+
+    - name: Install WireGuard
+      ansible.builtin.include_tasks: install.yml
+
+    - name: Manage WireGuard keys
+      ansible.builtin.include_tasks: keys.yml
+
+    - name: Configure WireGuard tunnels
+      ansible.builtin.include_tasks: configuration.yml
+
+    - name: Manage WireGuard services
+      ansible.builtin.include_tasks: service.yml
+
+- name: Disable WireGuard
+  when: not wireguard_enabled
+  block:
+    - name: Stop and disable WireGuard tunnels
+      ansible.builtin.systemd:
+        name: "wg-quick@{{ item.name }}"
+        state: stopped
+        enabled: false
+      loop: "{{ wireguard_interfaces }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when: ansible_facts.services['wg-quick@' ~ item.name ~ '.service'] is defined

@@ -1,6 +1,6 @@
 ---
 # Enable the nftables ruleset, disabling stops and disables the service.
-nftables_enabled: true
+nftables_enabled: false
 # Ruleset file and service, vars and tables are rendered by the template.
 nftables_config:
   vars: {}
@@ -8,15 +8,16 @@ nftables_config:
   path: /etc/nftables.conf
   service: nftables
 # Named interfaces, services, hosts, host groups and networks used by the rules.
-nftables_interfaces:
-  wan: eth0
-  lan: eth1
+nftables_interfaces: {}
 nftables_services: {}
 nftables_hosts: {}
 nftables_host_groups: {}
 nftables_networks: {}
 # Generic rules, and rules split by chain.
 nftables_rules: []
+nftables_input_rules: []
+nftables_forward_rules: []
+nftables_nat_rules: []
 # Log dropped packets at the end of the input and forward chains.
 nftables_log_dropped: false
 nftables_log_prefix: nft-drop
