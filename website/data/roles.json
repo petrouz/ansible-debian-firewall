@@ -1,0 +1,588 @@
+{
+  "base": {
+    "description": "Configure base Debian services",
+    "options": [
+      {
+        "name": "base_chrony_servers",
+        "type": "list",
+        "default": "[\"0.debian.pool.ntp.org\", \"1.debian.pool.ntp.org\", \"2.debian.pool.ntp.org\", \"3.debian.pool.ntp.org\"]",
+        "description": "NTP servers configured for Chrony."
+      },
+      {
+        "name": "base_enabled",
+        "type": "bool",
+        "default": "False",
+        "description": "Enable the base role."
+      },
+      {
+        "name": "base_locale",
+        "type": "str",
+        "default": "fr_FR.UTF-8",
+        "description": "System locale."
+      },
+      {
+        "name": "base_packages",
+        "type": "list",
+        "default": "[\"locales\", \"bind9-dnsutils\", \"openssh-server\", \"iproute2\", \"iputils-ping\", \"procps\", \"netcat-openbsd\", \"tcpdump\", \"traceroute\", \"unattended-upgrades\", \"chrony\", \"rsyslog\"]",
+        "description": "Packages installed on the host."
+      },
+      {
+        "name": "base_rsyslog_rules",
+        "type": "list",
+        "default": "[]",
+        "description": "rsyslog forwarding rules."
+      },
+      {
+        "name": "base_snmpd_config_group",
+        "type": "str",
+        "default": "Debian-snmp",
+        "description": "Group of /etc/snmp/snmpd.conf, Debian-snmp on Debian 13."
+      },
+      {
+        "name": "base_snmpd_config_mode",
+        "type": "str",
+        "default": "0640",
+        "description": "Mode of /etc/snmp/snmpd.conf."
+      },
+      {
+        "name": "base_snmpd_config_owner",
+        "type": "str",
+        "default": "root",
+        "description": "Owner of /etc/snmp/snmpd.conf."
+      },
+      {
+        "name": "base_snmpd_enabled",
+        "type": "bool",
+        "default": "False",
+        "description": "Install and configure snmpd."
+      },
+      {
+        "name": "base_snmpd_rules",
+        "type": "list",
+        "default": "[]",
+        "description": "snmpd configuration lines."
+      },
+      {
+        "name": "base_sshd_allow_groups",
+        "type": "list",
+        "default": "[]",
+        "description": "Groups allowed to connect through SSH."
+      },
+      {
+        "name": "base_sshd_allow_users",
+        "type": "list",
+        "default": "[]",
+        "description": "Users allowed to connect through SSH."
+      },
+      {
+        "name": "base_sshd_hardening_enabled",
+        "type": "bool",
+        "default": "True",
+        "description": "Deploy the SSH hardening drop-in."
+      },
+      {
+        "name": "base_supported_debian_versions",
+        "type": "list",
+        "default": "[\"13\", \"14\"]",
+        "description": "Debian major versions supported by the role."
+      },
+      {
+        "name": "base_timezone",
+        "type": "str",
+        "default": "Europe/Paris",
+        "description": "System timezone."
+      },
+      {
+        "name": "base_unattended_upgrades_automatic_reboot",
+        "type": "bool",
+        "default": "False",
+        "description": "Reboot automatically after an upgrade."
+      },
+      {
+        "name": "base_unattended_upgrades_origins",
+        "type": "list",
+        "default": "[\"origin=Debian,codename=${distro_codename},label=Debian-Security\", \"origin=Debian,codename=${distro_codename}-security,label=Debian-Security\"]",
+        "description": "Origins upgraded automatically by unattended-upgrades."
+      },
+      {
+        "name": "base_unattended_upgrades_remove_unused_dependencies",
+        "type": "bool",
+        "default": "False",
+        "description": "Remove unused dependencies after an upgrade."
+      }
+    ]
+  },
+  "conntrackd": {
+    "description": "Configure conntrackd state synchronization",
+    "options": [
+      {
+        "name": "conntrackd_enabled",
+        "type": "bool",
+        "default": "False",
+        "description": "Enable the conntrackd role."
+      },
+      {
+        "name": "conntrackd_filter_protocols",
+        "type": "list",
+        "default": "[\"TCP\", \"UDP\", \"SCTP\", \"DCCP\"]",
+        "description": "Protocols accepted by the synchronization filter."
+      },
+      {
+        "name": "conntrackd_ha_address",
+        "type": "str",
+        "default": "",
+        "description": "Local address used for state synchronization."
+      },
+      {
+        "name": "conntrackd_ha_interface",
+        "type": "str",
+        "default": "",
+        "description": "Interface used for state synchronization."
+      },
+      {
+        "name": "conntrackd_ignore_addresses",
+        "type": "list",
+        "default": "[\"127.0.0.1\"]",
+        "description": "Addresses ignored by the synchronization filter."
+      },
+      {
+        "name": "conntrackd_multicast_address",
+        "type": "str",
+        "default": "239.0.0.1",
+        "description": "Multicast address used for synchronization."
+      },
+      {
+        "name": "conntrackd_multicast_group",
+        "type": "int",
+        "default": "3780",
+        "description": "Multicast port used for synchronization."
+      }
+    ]
+  },
+  "frr": {
+    "description": "Configure FRRouting",
+    "options": [
+      {
+        "name": "frr_configs",
+        "type": "dict",
+        "default": "{}",
+        "description": "Routing configuration blocks keyed by protocol."
+      },
+      {
+        "name": "frr_daemons",
+        "type": "list",
+        "default": "[\"zebra\", \"bgpd\"]",
+        "description": "FRR daemons to enable."
+      },
+      {
+        "name": "frr_enabled",
+        "type": "bool",
+        "default": "False",
+        "description": "Enable the FRR role."
+      },
+      {
+        "name": "frr_ipv6_forwarding",
+        "type": "bool",
+        "default": "False",
+        "description": "Enable IPv6 forwarding in FRR."
+      },
+      {
+        "name": "frr_log_level",
+        "type": "str",
+        "default": "informational",
+        "description": "FRR syslog log level."
+      },
+      {
+        "name": "frr_version",
+        "type": "str",
+        "default": "",
+        "description": "Explicit FRR major.minor version."
+      }
+    ]
+  },
+  "keepalived": {
+    "description": "Configure keepalived VRRP high availability",
+    "options": [
+      {
+        "name": "keepalived_advert_int",
+        "type": "int",
+        "default": "1",
+        "description": "VRRP advertisement interval."
+      },
+      {
+        "name": "keepalived_backup_hooks",
+        "type": "list",
+        "default": "[]",
+        "description": "Commands executed by the BACKUP notify script."
+      },
+      {
+        "name": "keepalived_enabled",
+        "type": "bool",
+        "default": "False",
+        "description": "Enable the keepalived role."
+      },
+      {
+        "name": "keepalived_ha_address",
+        "type": "str",
+        "default": "",
+        "description": "Local VRRP source address."
+      },
+      {
+        "name": "keepalived_ha_interface",
+        "type": "str",
+        "default": "",
+        "description": "Interface used for VRRP traffic."
+      },
+      {
+        "name": "keepalived_health_check_default_route",
+        "type": "bool",
+        "default": "True",
+        "description": "Monitor presence of a default route."
+      },
+      {
+        "name": "keepalived_health_check_fall",
+        "type": "int",
+        "default": "3",
+        "description": "Failures required before a health check is considered failed."
+      },
+      {
+        "name": "keepalived_health_check_interval",
+        "type": "int",
+        "default": "5",
+        "description": "Interval in seconds between health checks."
+      },
+      {
+        "name": "keepalived_health_check_rise",
+        "type": "int",
+        "default": "2",
+        "description": "Successes required before a health check is considered healthy."
+      },
+      {
+        "name": "keepalived_health_check_route_weight",
+        "type": "int",
+        "default": "-20",
+        "description": "VRRP weight applied when the default route check fails."
+      },
+      {
+        "name": "keepalived_health_check_service_weight",
+        "type": "int",
+        "default": "-30",
+        "description": "VRRP weight applied when a service check fails."
+      },
+      {
+        "name": "keepalived_health_check_services",
+        "type": "list",
+        "default": "[]",
+        "description": "Services monitored by keepalived health checks."
+      },
+      {
+        "name": "keepalived_health_checks_enabled",
+        "type": "bool",
+        "default": "True",
+        "description": "Enable the built-in keepalived health checks."
+      },
+      {
+        "name": "keepalived_master_hooks",
+        "type": "list",
+        "default": "[]",
+        "description": "Commands executed by the MASTER notify script."
+      },
+      {
+        "name": "keepalived_node_id",
+        "type": "str",
+        "default": "{{ inventory_hostname }}",
+        "description": "Unique VRRP router identifier for the node."
+      },
+      {
+        "name": "keepalived_nopreempt",
+        "type": "bool",
+        "default": "True",
+        "description": "Enable nopreempt on the VRRP instance."
+      },
+      {
+        "name": "keepalived_password",
+        "type": "str",
+        "default": "",
+        "description": "VRRP authentication password."
+      },
+      {
+        "name": "keepalived_peer_ha_address",
+        "type": "str",
+        "default": "",
+        "description": "Peer VRRP unicast address."
+      },
+      {
+        "name": "keepalived_preempt_delay",
+        "type": "int",
+        "default": "0",
+        "description": "Optional preemption delay in seconds."
+      },
+      {
+        "name": "keepalived_priority",
+        "type": "int",
+        "default": "100",
+        "description": "VRRP priority for the node."
+      },
+      {
+        "name": "keepalived_state",
+        "type": "str",
+        "default": "BACKUP",
+        "description": "Initial VRRP state."
+      },
+      {
+        "name": "keepalived_track_interfaces",
+        "type": "list",
+        "default": "[]",
+        "description": "Interfaces tracked by VRRP health checks."
+      },
+      {
+        "name": "keepalived_track_scripts",
+        "type": "list",
+        "default": "[]",
+        "description": "Custom VRRP scripts."
+      },
+      {
+        "name": "keepalived_virtual_ipaddresses",
+        "type": "list",
+        "default": "[]",
+        "description": "Virtual IP addresses managed by VRRP."
+      },
+      {
+        "name": "keepalived_virtual_router_id",
+        "type": "int",
+        "default": "51",
+        "description": "VRRP virtual router identifier."
+      }
+    ]
+  },
+  "network": {
+    "description": "Configure systemd-networkd networking",
+    "options": [
+      {
+        "name": "network_bonds",
+        "type": "list",
+        "default": "[]",
+        "description": "Bond definitions."
+      },
+      {
+        "name": "network_dns_servers",
+        "type": "list",
+        "default": "[]",
+        "description": "DNS servers applied to interfaces."
+      },
+      {
+        "name": "network_enabled",
+        "type": "bool",
+        "default": "False",
+        "description": "Enable the network role."
+      },
+      {
+        "name": "network_fail_on_conflicting_managers",
+        "type": "bool",
+        "default": "True",
+        "description": "Fail when a conflicting network manager is running."
+      },
+      {
+        "name": "network_interfaces",
+        "type": "list",
+        "default": "[]",
+        "description": "Network interface definitions."
+      },
+      {
+        "name": "network_routes",
+        "type": "list",
+        "default": "[]",
+        "description": "Static route definitions."
+      },
+      {
+        "name": "network_sysctls",
+        "type": "dict",
+        "default": "{\"net.ipv4.conf.all.rp_filter\": \"0\", \"net.ipv4.conf.default.rp_filter\": \"0\", \"net.ipv4.ip_forward\": \"1\", \"net.ipv6.conf.all.forwarding\": \"0\"}",
+        "description": "Persistent sysctl parameters."
+      },
+      {
+        "name": "network_vlans",
+        "type": "list",
+        "default": "[]",
+        "description": "VLAN definitions."
+      }
+    ]
+  },
+  "nftables": {
+    "description": "Configure nftables firewall rules",
+    "options": [
+      {
+        "name": "nftables_config",
+        "type": "dict",
+        "default": "{\"vars\": {}, \"tables\": {}, \"path\": \"/etc/nftables.conf\", \"service\": \"nftables\"}",
+        "description": "nftables configuration path, service name, variables and tables."
+      },
+      {
+        "name": "nftables_default_forward_rules",
+        "type": "list",
+        "default": "[\"ct state invalid drop\", \"ct state { established, related } accept\", \"ip frag-off & 0x1fff != 0 drop\"]",
+        "description": "Default rules inserted at the start of forward chains."
+      },
+      {
+        "name": "nftables_default_input_policy_rules",
+        "type": "list",
+        "default": "[\"ip protocol icmp drop\", \"meta l4proto ipv6-icmp drop\", \"tcp dport 22 drop\"]",
+        "description": "Default rules inserted at the end of input chains."
+      },
+      {
+        "name": "nftables_default_input_rules",
+        "type": "list",
+        "default": "[\"ct state invalid drop\", \"ct state { established, related } accept\", \"iifname lo accept\", \"ip protocol icmp limit rate 10/second burst 20 packets accept\", \"meta l4proto ipv6-icmp limit rate 10/second burst 20 packets accept\", \"ip frag-off & 0x1fff != 0 drop\"]",
+        "description": "Default rules inserted at the start of input chains."
+      },
+      {
+        "name": "nftables_enabled",
+        "type": "bool",
+        "default": "False",
+        "description": "Enable the nftables role."
+      },
+      {
+        "name": "nftables_forward_rules",
+        "type": "list",
+        "default": "[]",
+        "description": "Forward chain rules."
+      },
+      {
+        "name": "nftables_host_groups",
+        "type": "dict",
+        "default": "{}",
+        "description": "Named host groups."
+      },
+      {
+        "name": "nftables_hosts",
+        "type": "dict",
+        "default": "{}",
+        "description": "Named host addresses."
+      },
+      {
+        "name": "nftables_input_rules",
+        "type": "list",
+        "default": "[]",
+        "description": "Input chain rules."
+      },
+      {
+        "name": "nftables_interfaces",
+        "type": "dict",
+        "default": "{}",
+        "description": "Interface alias mapping."
+      },
+      {
+        "name": "nftables_log_dropped",
+        "type": "bool",
+        "default": "False",
+        "description": "Log dropped packets on chains with a drop policy."
+      },
+      {
+        "name": "nftables_log_prefix",
+        "type": "str",
+        "default": "nft-drop",
+        "description": "Prefix used for drop log messages."
+      },
+      {
+        "name": "nftables_log_rate",
+        "type": "str",
+        "default": "5/minute",
+        "description": "Rate limit for drop log messages."
+      },
+      {
+        "name": "nftables_nat_rules",
+        "type": "list",
+        "default": "[]",
+        "description": "NAT rules."
+      },
+      {
+        "name": "nftables_networks",
+        "type": "dict",
+        "default": "{}",
+        "description": "Named network address lists."
+      },
+      {
+        "name": "nftables_rules",
+        "type": "list",
+        "default": "[]",
+        "description": "Generic rules with an explicit chain."
+      },
+      {
+        "name": "nftables_services",
+        "type": "dict",
+        "default": "{}",
+        "description": "Service protocol and port definitions."
+      }
+    ]
+  },
+  "strongswan": {
+    "description": "Configure strongSwan IPsec tunnels",
+    "options": [
+      {
+        "name": "strongswan_connections",
+        "type": "dict",
+        "default": "{}",
+        "description": "Connection definitions keyed by connection name."
+      },
+      {
+        "name": "strongswan_enabled",
+        "type": "bool",
+        "default": "False",
+        "description": "Enable the strongSwan role."
+      },
+      {
+        "name": "strongswan_ha_enabled",
+        "type": "bool",
+        "default": "False",
+        "description": "Disable automatic service startup for HA operation."
+      },
+      {
+        "name": "strongswan_packages",
+        "type": "list",
+        "default": "[\"strongswan\", \"strongswan-starter\", \"libcharon-extra-plugins\"]",
+        "description": "Packages installed for strongSwan."
+      },
+      {
+        "name": "strongswan_uniqueids",
+        "type": "str",
+        "default": "no",
+        "description": "Value for the uniqueids strongSwan setting."
+      }
+    ]
+  },
+  "wireguard": {
+    "description": "Configure WireGuard tunnels",
+    "options": [
+      {
+        "name": "wireguard_enabled",
+        "type": "bool",
+        "default": "False",
+        "description": "Enable the WireGuard role."
+      },
+      {
+        "name": "wireguard_ha_enabled",
+        "type": "bool",
+        "default": "False",
+        "description": "Share generated private keys from a primary node."
+      },
+      {
+        "name": "wireguard_ha_primary",
+        "type": "str",
+        "default": "",
+        "description": "Inventory host used as the key primary in HA mode."
+      },
+      {
+        "name": "wireguard_interfaces",
+        "type": "list",
+        "default": "[]",
+        "description": "WireGuard interface definitions."
+      },
+      {
+        "name": "wireguard_key_directory",
+        "type": "path",
+        "default": "/etc/wireguard",
+        "description": "Directory storing keys and tunnel configuration."
+      }
+    ]
+  }
+}

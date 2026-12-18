@@ -29,4 +29,4 @@ Variables read by more than one role are listed in `docs/variables-partagees.md`
 
 ## Website
 
-`website/` holds a single static `index.html` deployed by `.github/workflows/pages.yml` on every push to `main`. Keep it to one page: presentation, quickstart and configuration, with links to the repository for the details. It has no build source, so it must be updated by hand when the roles change.
+`website/` holds a single static `index.html` deployed by `.github/workflows/pages.yml` on every push to `main`. Keep it to one page: presentation, quickstart and configuration, with links to the repository for the details. It has no build source, so it must be updated by hand when the roles change. The variable table is generated: run `python3 tools/generate-site-data.py` after changing a role, and commit `website/data/roles.json`. CI fails when the file is out of date.

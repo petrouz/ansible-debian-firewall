@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="/assets/fire-icon.svg">
 <link rel="icon" type="image/svg+xml" href="assets/fire-icon.svg">
 <link rel="stylesheet" href="assets/app.css?v=b4d7843f7456">
+<script>try{var t=localStorage.getItem('adf-theme')||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="preload" as="image" href="assets/appliance-illustration.webp" fetchpriority="high">
 <link rel="canonical" href="https://petrouz.github.io/ansible-debian-firewall/">
 <meta property="og:type" content="website">
@@ -75,6 +76,7 @@
 </script>
 </head>
 <body class="bg-white text-slate-900 antialiased">
+<div id="progress" aria-hidden="true"></div>
 <a href="#main" class="skip-link">Skip to content</a>
 
 <header class="border-b border-slate-900 bg-slate-100 band-dark">
@@ -84,11 +86,19 @@
       
     </a>
     <nav class="hidden md:flex items-center gap-6 text-base text-slate-900">
-      <a href="#quickstart" class="nav-link hover:text-slate-900">Quickstart</a><a href="#configuration" class="nav-link hover:text-slate-900">Configuration</a>
+      <a href="#quickstart" class="nav-link hover:text-slate-900">Quickstart</a><a href="#configuration" class="nav-link hover:text-slate-900">Configuration</a><a href="#explorer" class="nav-link hover:text-slate-900">Explorer</a><a href="#ha" class="nav-link hover:text-slate-900">HA</a><a href="#variables" class="nav-link hover:text-slate-900">Variables</a><button type="button" id="theme-toggle" class="nav-link hover:text-slate-900" aria-label="Switch theme">Dark</button>
       <a href="https://github.com/petrouz/ansible-debian-firewall" class="inline-flex items-center gap-2 bg-red-600 text-white hover:bg-red-700 font-semibold px-3.5 py-1.5 rounded"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63 0 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View the playbook</a>
-    </nav><details class="md:hidden relative"><summary class="list-none cursor-pointer p-2 -mr-2 select-none" aria-label="Open menu"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="7" x2="21" y2="7"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="17" x2="21" y2="17"/></svg></summary><div class="absolute right-0 mt-2 bg-white border border-slate-200 rounded shadow-lg py-2 w-52 z-20 flex flex-col text-sm"><a href="#quickstart" class="nav-link hover:text-slate-900 px-4 py-2 hover:bg-slate-100">Quickstart</a><a href="#configuration" class="nav-link hover:text-slate-900 px-4 py-2 hover:bg-slate-100">Configuration</a><a href="https://github.com/petrouz/ansible-debian-firewall" class="px-4 py-2 mt-1 mx-3 bg-red-600 text-white hover:bg-red-700 font-semibold rounded text-center">View the playbook</a></div></details>
+    </nav><details class="md:hidden relative"><summary class="list-none cursor-pointer p-2 -mr-2 select-none" aria-label="Open menu"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="7" x2="21" y2="7"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="17" x2="21" y2="17"/></svg></summary><div class="absolute right-0 mt-2 bg-white border border-slate-200 rounded shadow-lg py-2 w-52 z-20 flex flex-col text-sm"><a href="#quickstart" class="nav-link hover:text-slate-900 px-4 py-2 hover:bg-slate-100">Quickstart</a><a href="#configuration" class="nav-link hover:text-slate-900 px-4 py-2 hover:bg-slate-100">Configuration</a><a href="#explorer" class="nav-link hover:text-slate-900 px-4 py-2 hover:bg-slate-100">Explorer</a><a href="#ha" class="nav-link hover:text-slate-900 px-4 py-2 hover:bg-slate-100">HA</a><a href="#variables" class="nav-link hover:text-slate-900 px-4 py-2 hover:bg-slate-100">Variables</a><button type="button" id="theme-toggle-mobile" class="nav-link hover:text-slate-900 px-4 py-2 hover:bg-slate-100 text-left">Theme</button><a href="https://github.com/petrouz/ansible-debian-firewall" class="px-4 py-2 mt-1 mx-3 bg-red-600 text-white hover:bg-red-700 font-semibold rounded text-center">View the playbook</a></div></details>
   </div>
 </header>
+
+<aside class="toc hidden xl:block fixed left-6 top-24 w-36" aria-label="On this page">
+  <a href="#quickstart" data-toc>Quickstart</a>
+  <a href="#configuration" data-toc>Configuration</a>
+  <a href="#explorer" data-toc>Explorer</a>
+  <a href="#ha" data-toc>HA</a>
+  <a href="#variables" data-toc>Variables</a>
+</aside>
 
 <section id="main" tabindex="-1">
   <div class="max-w-6xl mx-auto px-6 pt-8 pb-16 lg:pt-10 lg:pb-20">
@@ -132,6 +142,18 @@
     <h2 class="text-2xl font-bold text-white">A real Ansible run</h2>
     <p class="mt-2 text-white max-w-2xl">The playbook applies the roles in order, validates the generated nftables policy before loading it and reports every task for both firewall nodes.</p>
 
+    <div class="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filter the playbook output by role">
+      <button type="button" class="console-tag is-active" data-console-tag="all">all</button>
+      <button type="button" class="console-tag" data-console-tag="base">base</button>
+      <button type="button" class="console-tag" data-console-tag="network">network</button>
+      <button type="button" class="console-tag" data-console-tag="nftables">nftables</button>
+      <button type="button" class="console-tag" data-console-tag="wireguard">wireguard</button>
+      <button type="button" class="console-tag" data-console-tag="strongswan">strongswan</button>
+      <button type="button" class="console-tag" data-console-tag="frr">frr</button>
+      <button type="button" class="console-tag" data-console-tag="conntrackd">conntrackd</button>
+      <button type="button" class="console-tag" data-console-tag="keepalived">keepalived</button>
+    </div>
+
     <figure class="mt-8">
       <div class="rounded-2xl border border-slate-700 shadow-lg overflow-hidden bg-black" role="img" aria-label="ansible-debian-firewall playbook preview">
         <div class="flex items-center gap-2 px-3 py-2 bg-slate-900 border-b border-slate-700">
@@ -151,7 +173,7 @@
 <section class="py-16"><div class="max-w-6xl mx-auto px-6"><h2 class="text-2xl font-bold text-slate-900">Roles and capabilities</h2><p class="mt-2 text-slate-700 max-w-3xl">Each row maps directly to a role or a group of tasks in the repository. There is no comparison with another product: this is the scope of the Ansible collection.</p><div class="mt-8 overflow-x-auto"><table class="w-full text-sm border border-slate-300 rounded-none" style="border-radius:0!important"><thead class="bg-red-600 text-white rounded-none" style="border-radius:0!important"><tr><th class="text-left font-semibold px-4 py-3">Role</th><th class="text-left font-semibold px-4 py-3">What it configures</th><th class="text-left font-semibold px-4 py-3">Main components</th></tr></thead><tbody class="divide-y divide-slate-200"><tr><td class="px-4 py-3 font-semibold text-red-600">base</td><td class="px-4 py-3">Common Debian baseline</td><td class="px-4 py-3">chrony, rsyslog, unattended-upgrades, SSH</td></tr><tr><td class="px-4 py-3 font-semibold text-red-600">network</td><td class="px-4 py-3">Interfaces and routing</td><td class="px-4 py-3">systemd-networkd, VLANs, bonds, routes, sysctl</td></tr><tr><td class="px-4 py-3 font-semibold text-red-600">nftables</td><td class="px-4 py-3">Filtering and NAT</td><td class="px-4 py-3">stateful rules, logging, aliases, policy defaults</td></tr><tr><td class="px-4 py-3 font-semibold text-red-600">wireguard and strongswan</td><td class="px-4 py-3">Encrypted connectivity</td><td class="px-4 py-3">WireGuard peers and IPsec tunnels</td></tr><tr><td class="px-4 py-3 font-semibold text-red-600">frr</td><td class="px-4 py-3">Dynamic routing</td><td class="px-4 py-3">OSPF and BGP</td></tr><tr><td class="px-4 py-3 font-semibold text-red-600">keepalived and conntrackd</td><td class="px-4 py-3">High availability</td><td class="px-4 py-3">VRRP and connection state synchronization</td></tr></tbody></table></div><p class="mt-5 text-slate-700">Use <a href="https://github.com/petrouz/ansible-debian-firewall" class="text-red-600 font-semibold hover:underline">the repository</a> for requirements, repository layout and the production workflow.</p></div></section>
 
 
-<section id="quickstart" class="py-16 border-t border-slate-200">
+<section id="quickstart" class="py-16 border-t border-slate-200 reveal">
   <div class="max-w-6xl mx-auto px-6">
     <h2 class="text-2xl font-bold text-slate-900">Quickstart</h2>
     <p class="mt-2 text-slate-700 max-w-3xl">Install Debian 13 or 14, prepare the inventory and run the playbook. Keep the inventory and the variables outside the role defaults so each deployment stays explicit.</p>
@@ -180,7 +202,7 @@ ansible-playbook -i inventories/example/hosts.yml site.yml</code></pre>
   </div>
 </section>
 
-<section id="configuration" class="py-16 border-t border-slate-200">
+<section id="configuration" class="py-16 border-t border-slate-200 reveal">
   <div class="max-w-6xl mx-auto px-6">
     <h2 class="text-2xl font-bold text-slate-900">Configuration</h2>
     <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -208,6 +230,151 @@ ansible-playbook -i inventories/example/hosts.yml site.yml --ask-vault-pass</cod
 </section>
 
 
+<section id="explorer" class="py-16 border-t border-slate-200 reveal">
+  <div class="max-w-6xl mx-auto px-6">
+    <h2 class="text-2xl font-bold text-slate-900">Configuration explorer</h2>
+    <p class="mt-2 text-slate-700 max-w-3xl">Pick a role to see the kind of file it renders. Every value comes from the inventory, nothing is hardcoded in the roles.</p>
+    <div class="role-tabs" role="tablist" aria-label="Role configuration">
+      <button type="button" class="role-tab is-active" role="tab" aria-selected="true" data-role-tab="network">network</button>
+      <button type="button" class="role-tab" role="tab" aria-selected="false" data-role-tab="nftables">nftables</button>
+      <button type="button" class="role-tab" role="tab" aria-selected="false" data-role-tab="wireguard">wireguard</button>
+      <button type="button" class="role-tab" role="tab" aria-selected="false" data-role-tab="strongswan">strongswan</button>
+      <button type="button" class="role-tab" role="tab" aria-selected="false" data-role-tab="frr">frr</button>
+      <button type="button" class="role-tab" role="tab" aria-selected="false" data-role-tab="keepalived">keepalived</button>
+      <button type="button" class="role-tab" role="tab" aria-selected="false" data-role-tab="conntrackd">conntrackd</button>
+      <button type="button" class="role-tab" role="tab" aria-selected="false" data-role-tab="base">base</button>
+    </div>
+    <pre class="code-panel" data-role-panel="network"><code># /etc/systemd/network/10-eth0.network
+[Match]
+Name=eth0
+
+[Network]
+Address=10.20.10.3/24
+Gateway=10.20.10.1
+DNS=1.1.1.1
+
+# /etc/systemd/network/10-eth0.network.d/90-routes.conf
+[Route]
+Destination=192.168.10.0/24
+Gateway=10.20.10.254
+Metric=100</code></pre>
+    <pre class="code-panel" data-role-panel="nftables" hidden><code># /etc/nftables.conf
+table inet firewall {
+    chain input {
+        type filter hook input priority filter; policy drop;
+        ct state invalid drop
+        ct state { established, related } accept
+        iifname lo accept
+        iifname $wan tcp dport 22 drop
+        iifname $lan tcp dport 22 accept
+        ip protocol icmp limit rate 10/second burst 20 packets accept
+    }
+}</code></pre>
+    <pre class="code-panel" data-role-panel="wireguard" hidden><code># /etc/wireguard/wg0.conf
+[Interface]
+Address = 10.0.0.1/30
+PrivateKey = &lt;vaulted&gt;
+ListenPort = 51820
+
+[Peer]
+PublicKey = &lt;peer&gt;
+AllowedIPs = 10.0.0.2/32, 192.168.20.0/24
+Endpoint = 203.0.113.10:51820
+PersistentKeepalive = 25</code></pre>
+    <pre class="code-panel" data-role-panel="strongswan" hidden><code># /etc/ipsec.conf
+conn site-b
+    left=10.20.10.3
+    leftsubnet=192.168.10.0/24
+    right=203.0.113.20
+    rightsubnet=192.168.20.0/24
+    authby=secret
+    auto=start</code></pre>
+    <pre class="code-panel" data-role-panel="frr" hidden><code># /etc/frr/frr.conf
+frr version 10.1
+frr defaults traditional
+hostname fw1
+!
+router ospf
+ network 10.20.10.0/24 area 0
+!</code></pre>
+    <pre class="code-panel" data-role-panel="keepalived" hidden><code>vrrp_script chk_default_route {
+    script "/bin/sh -c 'ip route show default | grep -q default'"
+    interval 5
+    weight -20
+}
+
+vrrp_instance VI_FIREWALL {
+    state BACKUP
+    interface eth1
+    virtual_router_id 51
+    priority 110
+    track_interface { eth0 eth1 wg0 }
+    track_script { chk_default_route chk_service_nftables }
+    virtual_ipaddress { 10.20.10.2/24 dev eth0 }
+}</code></pre>
+    <pre class="code-panel" data-role-panel="conntrackd" hidden><code># /etc/conntrackd/conntrackd.conf
+Sync {
+    Mode ALARM {
+        ReplayWindow 10
+    }
+    Multicast {
+        IPv4_address 239.0.0.1
+        Group 3780
+        Interface eth1
+    }
+}</code></pre>
+    <pre class="code-panel" data-role-panel="base" hidden><code># /etc/ssh/sshd_config.d/00-base-hardening.conf
+PermitRootLogin no
+PasswordAuthentication no
+PubkeyAuthentication yes
+MaxAuthTries 3
+AllowGroups ssh-users</code></pre>
+  </div>
+</section>
+
+<section id="ha" class="py-16 border-t border-slate-200 reveal">
+  <div class="max-w-6xl mx-auto px-6">
+    <h2 class="text-2xl font-bold text-slate-900">High availability, live</h2>
+    <p class="mt-2 text-slate-700 max-w-3xl">Two firewalls share a virtual IP through VRRP. When the MASTER stops answering, the BACKUP takes over and conntrackd keeps established connections alive.</p>
+    <div class="ha-grid">
+      <div class="ha-node" data-state="MASTER">
+        <h3>fw1</h3>
+        <p>10.20.10.3, VRRP priority 110</p>
+        <p class="ha-vip">VIP 10.20.10.2</p>
+        <span class="ha-state">MASTER</span>
+      </div>
+      <div class="ha-node" data-state="BACKUP">
+        <h3>fw2</h3>
+        <p>10.20.10.4, VRRP priority 100</p>
+        <p class="ha-vip">no VIP</p>
+        <span class="ha-state">BACKUP</span>
+      </div>
+    </div>
+    <div class="mt-6 flex flex-col sm:flex-row sm:items-center gap-4">
+      <button type="button" id="ha-failover" class="inline-flex items-center justify-center px-5 py-2.5 bg-red-600 text-white hover:bg-red-700 font-semibold rounded">Kill the MASTER</button>
+      <p id="ha-log" class="text-sm text-slate-700" role="status" aria-live="polite">Both nodes are healthy. fw1 is MASTER.</p>
+    </div>
+  </div>
+</section>
+
+<section id="variables" class="py-16 border-t border-slate-200 reveal">
+  <div class="max-w-6xl mx-auto px-6">
+    <h2 class="text-2xl font-bold text-slate-900">Variables</h2>
+    <p class="mt-2 text-slate-700 max-w-3xl">Generated from <code>meta/argument_specs.yml</code> and <code>defaults/main.yml</code> by <code>tools/generate-site-data.py</code>, so this table cannot drift from the roles. Press Ctrl+K to search.</p>
+    <div class="mt-6 flex flex-col sm:flex-row gap-3">
+      <input id="var-search" type="search" placeholder="Search a variable, a default or a description" aria-label="Search variables" class="flex-1 px-3 py-2 border border-slate-300 rounded">
+      <select id="var-role" aria-label="Filter by role" class="px-3 py-2 border border-slate-300 rounded"><option value="all">All roles</option></select>
+    </div>
+    <p id="var-count" class="mt-3 text-sm text-slate-700">Loading variables</p>
+    <div class="mt-4 overflow-x-auto">
+      <table id="var-table" class="var-table">
+        <thead><tr><th>Variable</th><th>Role</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
 <footer class="border-t border-slate-900 bg-slate-100 py-4 band-dark">
   <div class="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-base text-slate-900">
     <div class="flex items-center gap-2">
@@ -229,5 +396,6 @@ ansible-playbook -i inventories/example/hosts.yml site.yml --ask-vault-pass</cod
 
 
 <script src="assets/playbook-console.js" defer></script>
+<script src="assets/site.js" defer></script>
 </body>
 </html>
