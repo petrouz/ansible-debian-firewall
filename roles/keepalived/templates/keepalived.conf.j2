@@ -14,6 +14,30 @@ vrrp_script {{ script.name }} {
 {% if script.timeout is defined %}    timeout {{ script.timeout }}
 {% endif %}}
 {% endfor %}
+{% if keepalived_health_checks_enabled | bool %}
+{% if keepalived_health_check_default_route | bool %}
+vrrp_script chk_default_route {
+    script "/bin/sh -c 'ip route show default | grep -q default'"
+    interval {{ keepalived_health_check_interval }}
+    weight {{ keepalived_health_check_route_weight }}
+    fall {{ keepalived_health_check_fall }}
+    rise {{ keepalived_health_check_rise }}
+}
+
+{% endif %}
+{% for service in keepalived_health_check_services %}
+vrrp_script chk_service_{{ service | replace('-', '_') }} {
+    script "/bin/systemctl is-active --quiet {{ service }}"
+    interval {{ keepalived_health_check_interval }}
+    weight {{ keepalived_health_check_service_weight }}
+    fall {{ keepalived_health_check_fall }}
+    rise {{ keepalived_health_check_rise }}
+}
+
+{% endfor %}
+{% endif %}
+{% set tracked_interfaces = (keepalived_track_interfaces | default([])) + (([keepalived_ha_interface] + (keepalived_virtual_ipaddresses | map(attribute='interface') | list)) if keepalived_health_checks_enabled | bool else []) %}
+{% set tracked_interfaces = tracked_interfaces | unique %}
 vrrp_instance VI_FIREWALL {
     state {{ keepalived_state }}
     interface {{ keepalived_ha_interface }}
@@ -27,17 +51,25 @@ vrrp_instance VI_FIREWALL {
     unicast_peer {
         {{ keepalived_peer_ha_address }}
     }
-{% if keepalived_track_interfaces | length > 0 %}
+{% if tracked_interfaces | length > 0 %}
     track_interface {
-{% for iface in keepalived_track_interfaces %}
+{% for iface in tracked_interfaces %}
         {{ iface }}
 {% endfor %}
     }
-{% endif %}{% if keepalived_track_scripts | length > 0 %}
+{% endif %}{% if (keepalived_track_scripts | length > 0) or (keepalived_health_checks_enabled | bool and (keepalived_health_check_default_route | bool or keepalived_health_check_services | length > 0)) %}
     track_script {
 {% for script in keepalived_track_scripts %}
         {{ script.name }}
 {% endfor %}
+{% if keepalived_health_checks_enabled | bool %}
+{% if keepalived_health_check_default_route | bool %}
+        chk_default_route
+{% endif %}
+{% for service in keepalived_health_check_services %}
+        chk_service_{{ service | replace('-', '_') }}
+{% endfor %}
+{% endif %}
     }
 {% endif %}
     authentication {

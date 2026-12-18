@@ -14,6 +14,8 @@
         name: frr
         state: present
         update_cache: true
+        cache_valid_time: 3600
+
     - name: Detect FRR version
       ansible.builtin.command:
         cmd: "dpkg-query -W -f='${Version}' frr"
@@ -21,11 +23,19 @@
       changed_when: false
       check_mode: false
       when: frr_version | length == 0
+
     - name: Set FRR version
       ansible.builtin.set_fact:
         frr_effective_version: >-
           {{ frr_version if frr_version | length > 0
              else (frr_version_output.stdout | regex_replace('^(?:[0-9]+:)?([0-9]+\\.[0-9]+).*$', '\\1') | trim) }}
+
+    - name: Validate FRR version
+      ansible.builtin.assert:
+        that:
+          - frr_effective_version is match('^[0-9]+[.][0-9]+$')
+        fail_msg: "Unable to derive a major.minor FRR version, set frr_version explicitly."
+
     - name: Deploy FRR daemons
       ansible.builtin.template:
         src: daemons.j2
@@ -34,6 +44,7 @@
         group: frr
         mode: "0640"
       notify: Restart FRR
+
     - name: Deploy FRR configuration
       ansible.builtin.template:
         src: frr.conf.j2
@@ -41,7 +52,7 @@
         owner: frr
         group: frr
         mode: "0640"
-      notify: Restart FRR
+      notify: Reload FRR configuration
 
 - name: Ensure FRR is started and enabled
   ansible.builtin.systemd:
@@ -49,3 +60,20 @@
     state: started
     enabled: true
   when: frr_enabled
+
+- name: Disable FRR
+  when: not frr_enabled
+  block:
+    - name: Stop and disable FRR
+      ansible.builtin.systemd:
+        name: frr
+        state: stopped
+        enabled: false
+
+    - name: Remove FRR configuration
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/frr/frr.conf
+        - /etc/frr/daemons

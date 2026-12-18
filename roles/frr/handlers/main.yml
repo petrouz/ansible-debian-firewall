@@ -1,4 +1,21 @@
 ---
+- name: Reload FRR configuration
+  block:
+    - name: Test FRR configuration
+      ansible.builtin.command:
+        cmd: frr-reload.py --test /etc/frr/frr.conf
+      changed_when: false
+
+    - name: Apply FRR configuration
+      ansible.builtin.command:
+        cmd: frr-reload.py --reload /etc/frr/frr.conf
+      changed_when: true
+  rescue:
+    - name: Restart FRR after reload failure
+      ansible.builtin.service:
+        name: frr
+        state: restarted
+
 - name: Restart FRR
   ansible.builtin.service:
     name: frr

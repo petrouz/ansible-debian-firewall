@@ -1,4 +1,5 @@
 strongswan_enabled: true
+strongswan_ha_enabled: true
 strongswan_psk_router: !vault |
           $ANSIBLE_VAULT;1.1;AES256
           63376338666165633961343433336336393365336166313265396432383134356631653763353134

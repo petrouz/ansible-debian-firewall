@@ -14,6 +14,21 @@
   loop: "{{ wireguard_interfaces }}"
   when: wireguard_ha_enabled | bool
 
-- name: Gather WireGuard service facts in HA
+- name: Gather service facts
   ansible.builtin.service_facts:
-  when: wireguard_ha_enabled | bool
+
+- name: Disable obsolete WireGuard tunnels
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop: "{{ wireguard_obsolete_units }}"
+  vars:
+    wireguard_obsolete_units: >-
+      {{ (ansible_facts.services | list)
+         | select('match', '^wg-quick@.*[.]service$') | list
+         | difference(wireguard_desired_units) }}
+    wireguard_desired_units: >-
+      {{ wireguard_interfaces | map(attribute='name')
+         | map('regex_replace', '^', 'wg-quick@')
+         | map('regex_replace', '$', '.service') | list }}

@@ -9,3 +9,11 @@ keepalived_virtual_ipaddresses: []
 keepalived_track_interfaces: []
 keepalived_track_scripts: []
 keepalived_preempt_delay: 0
+keepalived_health_checks_enabled: true
+keepalived_health_check_default_route: true
+keepalived_health_check_services: []
+keepalived_health_check_interval: 5
+keepalived_health_check_route_weight: -20
+keepalived_health_check_service_weight: -30
+keepalived_health_check_fall: 3
+keepalived_health_check_rise: 2

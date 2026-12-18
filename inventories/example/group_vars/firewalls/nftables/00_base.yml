@@ -1,3 +1,4 @@
+nftables_enabled: true
 nftables_config:
   path: /etc/nftables.conf
   service: nftables

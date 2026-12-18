@@ -20,6 +20,7 @@
         name: "{{ strongswan_packages }}"
         state: present
         update_cache: true
+        cache_valid_time: 3600
 
     - name: Deploy strongSwan secrets
       ansible.builtin.template:
@@ -40,6 +41,16 @@
         group: root
         mode: "0600"
       when: strongswan_connections | length > 0
+      notify: Restart strongSwan
+
+    - name: Remove strongSwan configuration when no connection is defined
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/ipsec.conf
+        - /etc/ipsec.secrets
+      when: strongswan_connections | length == 0
       notify: Restart strongSwan
 
 - name: Enable and start strongSwan (standalone)
@@ -64,3 +75,20 @@
   when:
     - strongswan_enabled
     - keepalived_enabled | default(false)
+
+- name: Disable strongSwan
+  when: not strongswan_enabled
+  block:
+    - name: Stop and disable strongSwan
+      ansible.builtin.systemd:
+        name: strongswan-starter
+        state: stopped
+        enabled: false
+
+    - name: Remove strongSwan configuration
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/ipsec.conf
+        - /etc/ipsec.secrets

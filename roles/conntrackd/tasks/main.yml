@@ -8,20 +8,27 @@
         that:
           - conntrackd_ha_interface | length > 0
           - conntrackd_ha_address | length > 0
-          - conntrackd_multicast_address | length > 0
-        fail_msg: "conntrackd requires an HA interface and address, usually provided by keepalived."
+          - conntrackd_multicast_address is match('^239[.]')
+          - conntrackd_multicast_group | int >= 1
+          - conntrackd_multicast_group | int <= 65535
+          - conntrackd_ha_interface in ansible_facts.interfaces | default([])
+        fail_msg: "conntrackd requires an existing HA interface, an HA address and a valid multicast group."
 
     - name: Install conntrackd
       ansible.builtin.apt:
         name: conntrackd
         state: present
         update_cache: true
+        cache_valid_time: 3600
 
-    - name: Load nf_conntrack module
+    - name: Load conntrack kernel modules
       community.general.modprobe:
-        name: nf_conntrack
+        name: "{{ item }}"
         state: present
         persistent: present
+      loop:
+        - nf_conntrack
+        - nf_conntrack_netlink
 
     - name: Deploy conntrackd configuration
       ansible.builtin.template:
@@ -38,3 +45,17 @@
     state: started
     enabled: true
   when: conntrackd_enabled
+
+- name: Disable conntrackd
+  when: not conntrackd_enabled
+  block:
+    - name: Stop and disable conntrackd
+      ansible.builtin.systemd:
+        name: conntrackd
+        state: stopped
+        enabled: false
+
+    - name: Remove conntrackd configuration
+      ansible.builtin.file:
+        path: /etc/conntrackd/conntrackd.conf
+        state: absent

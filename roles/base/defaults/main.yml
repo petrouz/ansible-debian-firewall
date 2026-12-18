@@ -13,6 +13,8 @@ base_packages:
   - chrony
   - rsyslog
 base_sshd_hardening_enabled: true
+base_sshd_allow_groups: []
+base_sshd_allow_users: []
 base_rsyslog_rules: []
 base_snmpd_enabled: false
 base_chrony_servers:

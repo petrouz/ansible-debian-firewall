@@ -1,4 +1,6 @@
 wireguard_enabled: true
+wireguard_ha_enabled: true
+wireguard_ha_primary: fw1
 
 wireguard_interfaces:
 - name: wg0

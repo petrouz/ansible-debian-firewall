@@ -8,6 +8,19 @@ keepalived_virtual_ipaddresses:
 keepalived_password: "{{ vault_keepalived_password }}"
 keepalived_ha_interface: eth1
 keepalived_enabled: true
+keepalived_master_hooks:
+  - systemctl restart wg-quick@wg0 || true
+  - systemctl start strongswan-starter || true
+  - conntrackd -c || true
+keepalived_backup_hooks:
+  - systemctl stop wg-quick@wg0 || true
+  - systemctl stop strongswan-starter || true
+keepalived_track_interfaces:
+  - eth0
+  - eth1
+  - wg0
+keepalived_health_check_services:
+  - nftables
 vault_keepalived_password: !vault |
           $ANSIBLE_VAULT;1.1;AES256
           39373335366336323663663562366163313139616565666235633764636137313461356535356163

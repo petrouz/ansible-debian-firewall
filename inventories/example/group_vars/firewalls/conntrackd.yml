@@ -1,2 +1,3 @@
 conntrackd_multicast_address: 239.0.0.1
 conntrackd_enabled: true
+conntrackd_ha_interface: eth1

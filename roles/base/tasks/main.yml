@@ -12,6 +12,14 @@
     name: "{{ base_packages }}"
     state: present
     update_cache: true
+    cache_valid_time: 3600
+
+- name: Validate snmpd configuration
+  ansible.builtin.assert:
+    that:
+      - base_snmpd_rules | length > 0
+    fail_msg: "base_snmpd_enabled requires at least one entry in base_snmpd_rules."
+  when: base_snmpd_enabled
 
 - name: Configure unattended upgrades
   ansible.builtin.template:
@@ -22,9 +30,9 @@
     mode: "0644"
 
 - name: Generate system locale
-  ansible.builtin.command:
-    cmd: "locale-gen {{ base_locale }}"
-  changed_when: false
+  community.general.locale_gen:
+    name: "{{ base_locale }}"
+    state: present
 
 - name: Configure system locale
   ansible.builtin.template:
@@ -56,6 +64,21 @@
     owner: root
     group: root
     mode: "0755"
+
+- name: Check sshd_config includes the drop-in directory
+  ansible.builtin.command:
+    cmd: grep -Eq '^[[:space:]]*Include[[:space:]]+/etc/ssh/sshd_config[.]d/[*][.]conf' /etc/ssh/sshd_config
+  register: base_sshd_include
+  changed_when: false
+  failed_when: false
+  when: base_sshd_hardening_enabled
+
+- name: Fail when sshd_config ignores the drop-in directory
+  ansible.builtin.assert:
+    that:
+      - base_sshd_include.rc == 0
+    fail_msg: "/etc/ssh/sshd_config does not include /etc/ssh/sshd_config.d/*.conf."
+  when: base_sshd_hardening_enabled
 
 - name: Configure SSH hardening
   ansible.builtin.template:

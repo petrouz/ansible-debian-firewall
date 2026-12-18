@@ -25,7 +25,7 @@ jobs:
       - name: Run ansible-lint
         run: ansible-lint
       - name: Check playbook syntax
-        run: ansible-playbook site.yml --syntax-check -i inventory.yml
+        run: ansible-playbook site.yml --syntax-check -i inventories/example/hosts.yml
       - name: Run Molecule base
         working-directory: roles/base
         env:

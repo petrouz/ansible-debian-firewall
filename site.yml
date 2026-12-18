@@ -1,6 +1,6 @@
 ---
 - name: Deploy Debian firewalls
-  hosts: grp1
+  hosts: firewalls
   become: true
   roles:
     - { role: base, tags: [base] }

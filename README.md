@@ -30,5 +30,5 @@ Clone the repository, review the inventory and adapt the variables to your envir
 git clone git@github.com:petrouz/ansible-debian-firewall.git
 cd ansible-debian-firewall
 ansible-galaxy collection install -r requirements.yml
-ansible-playbook -i inventory.yml site.yml
+ansible-playbook -i inventories/example/hosts.yml site.yml
 ```

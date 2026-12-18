@@ -21,6 +21,7 @@
         name: keepalived
         state: present
         update_cache: true
+        cache_valid_time: 3600
 
     - name: Deploy keepalived MASTER notify script
       ansible.builtin.template:
@@ -55,3 +56,21 @@
     enabled: true
   when:
     - keepalived_enabled
+
+- name: Disable keepalived
+  when: not keepalived_enabled
+  block:
+    - name: Stop and disable keepalived
+      ansible.builtin.systemd:
+        name: keepalived
+        state: stopped
+        enabled: false
+
+    - name: Remove keepalived configuration
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/keepalived/keepalived.conf
+        - /usr/local/sbin/keepalived-master
+        - /usr/local/sbin/keepalived-backup

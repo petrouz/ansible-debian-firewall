@@ -11,3 +11,26 @@
     loop_var: wg_interface
   no_log: true
   notify: Restart WireGuard tunnels
+
+- name: Find managed WireGuard files
+  ansible.builtin.find:
+    paths: "{{ wireguard_key_directory }}"
+    patterns:
+      - "*.key"
+      - "*.pub"
+      - "*.conf"
+  register: wireguard_managed_files
+
+- name: Remove obsolete WireGuard files
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ wireguard_managed_files.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  vars:
+    wireguard_desired_files: >-
+      {{ wireguard_interfaces | map(attribute='name') | list
+         | product(['.key', '.pub', '.conf']) | map('join')
+         | map('regex_replace', '^', wireguard_key_directory ~ '/') | list }}
+  when: item.path not in wireguard_desired_files

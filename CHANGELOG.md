@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+- Added default keepalived health checks (default route and monitored services) and automatic tracking of the HA and VIP interfaces
+- Reloaded FRR with `frr-reload.py` instead of restarting all adjacencies, with a restart fallback
+- Replaced the systemd-networkd restart with `networkctl reload` and per-interface reconfigure, and verified interfaces are really up with their address
+- Detected NetworkManager and ifupdown conflicts and warned when DNS servers are not applied by systemd-resolved
+- Removed obsolete systemd-networkd definitions, WireGuard keys and tunnels, and strongSwan files
+- Stopped and disabled keepalived, FRR, conntrackd and strongSwan when their role is disabled
+- Validated the conntrackd multicast address, group and interface, and loaded `nf_conntrack_netlink`
+- Used `cache_valid_time` on apt calls and `community.general.locale_gen` for the locale
+- Added `AllowGroups` and `AllowUsers` support to the SSH hardening and checked the `sshd_config.d` include
+- Asserted that snmpd has rules when enabled
 - Fixed systemd-networkd static route drop-ins, WireGuard private key permissions, strongSwan enable gating and HA service handlers
 - Restricted nftables SSH access to explicit input rules instead of a global default accept
 - Added structured nftables services, hosts, groups and rules

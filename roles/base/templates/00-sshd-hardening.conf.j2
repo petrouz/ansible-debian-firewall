@@ -10,3 +10,6 @@ PermitTunnel no
 PermitUserEnvironment no
 MaxAuthTries 3
 LoginGraceTime 20
+{% if base_sshd_allow_groups | length > 0 %}AllowGroups {{ base_sshd_allow_groups | join(' ') }}
+{% endif %}{% if base_sshd_allow_users | length > 0 %}AllowUsers {{ base_sshd_allow_users | join(' ') }}
+{% endif %}

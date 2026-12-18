@@ -10,7 +10,7 @@
 ```bash
 ansible-lint
 yamllint -d relaxed .
-ansible-playbook -i inventory.yml site.yml --syntax-check
+ansible-playbook -i inventories/example/hosts.yml site.yml --syntax-check
 ```
 
 ## Role structure
