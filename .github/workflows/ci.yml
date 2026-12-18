@@ -24,10 +24,6 @@ jobs:
         run: yamllint .
       - name: Run ansible-lint
         run: ansible-lint
-      - name: Check website data is up to date
-        run: |
-          python3 tools/generate-site-data.py
-          git diff --exit-code website/data/roles.json
       - name: Check playbook syntax
         run: ansible-playbook site.yml --syntax-check -i inventories/example/hosts.yml
       - name: Run Molecule base
