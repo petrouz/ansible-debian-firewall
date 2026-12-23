@@ -37,7 +37,7 @@
     - wg_interface.private_key is not defined or wg_interface.private_key | length == 0
     - wireguard_ha_enabled | bool
     - inventory_hostname != wireguard_ha_primary
-  delegate_to: "{{ wireguard_ha_primary }}"
+  delegate_to: "{{ wireguard_ha_primary if wireguard_ha_enabled | bool else inventory_hostname }}"
 
 - name: Fail when shared private keys are missing on primary
   ansible.builtin.assert:
@@ -60,7 +60,7 @@
     loop_var: wg_interface
   no_log: true
   check_mode: false
-  delegate_to: "{{ wireguard_ha_primary }}"
+  delegate_to: "{{ wireguard_ha_primary if wireguard_ha_enabled | bool else inventory_hostname }}"
   vars:
     wireguard_primary_key_stat: >-
       {{ wireguard_primary_key_stats.results | default([])
