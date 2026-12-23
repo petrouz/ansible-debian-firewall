@@ -1,4 +1,38 @@
 ---
+- name: Validate network variable types
+  ansible.builtin.assert:
+    that:
+      - network_interfaces is sequence and network_interfaces is not string
+      - network_vlans is sequence and network_vlans is not string
+      - network_bonds is sequence and network_bonds is not string
+      - network_routes is sequence and network_routes is not string
+      - network_dns_servers is sequence and network_dns_servers is not string
+      - network_sysctls is mapping
+    fail_msg: "Network interfaces, VLANs, bonds, routes and DNS servers must be lists; network_sysctls must be a mapping."
+
+- name: Validate network DNS servers
+  ansible.builtin.assert:
+    that:
+      - item is string
+      - item | length > 0
+      - item | network_valid_address(network_ipv6_enabled | default(false) | bool)
+    fail_msg: "Each network_dns_servers entry must be a valid enabled IP address."
+  loop: "{{ network_dns_servers }}"
+  loop_control:
+    label: "{{ item | default('unnamed') }}"
+
+- name: Validate network sysctl parameters
+  ansible.builtin.assert:
+    that:
+      - item.key is string
+      - item.key is match('^[a-z0-9_.-]+$')
+      - item.value is string or item.value is number or item.value is boolean
+      - item.value | string is not search('[\r\n]')
+    fail_msg: "Each network sysctl needs a safe key and a single-line value."
+  loop: "{{ network_sysctls | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
 - name: Detect conflicting network managers
   ansible.builtin.assert:
     that:
@@ -14,73 +48,241 @@
 - name: Validate network interface definitions
   ansible.builtin.assert:
     that:
+      - interface is mapping
       - interface.name is defined
-      - interface.name | string | length > 0
-      - interface.address is defined or interface.dhcp | default(false) | bool
-    fail_msg: "Each network interface needs a name and either an address or dhcp: true."
+      - interface.name is string
+      - interface.name is match('^[A-Za-z0-9_.-]{1,15}$')
+      - interface.dhcp is not defined or interface.dhcp is boolean
+      - (interface.dhcp | default(false) | bool) or interface.address is defined or interface.addresses is defined
+      - not ((interface.dhcp | default(false) | bool) and (interface.address is defined or interface.addresses is defined))
+      - not (interface.address is defined and interface.addresses is defined)
+      - >-
+        interface.address is not defined or
+        interface.address | string
+        | network_valid_address_or_interface(network_ipv6_enabled | default(false) | bool)
+      - >-
+        interface.addresses is not defined or
+        interface.addresses | network_valid_interfaces(network_ipv6_enabled | default(false) | bool)
+      - interface.prefix is not defined or (interface.address is defined and '/' not in (interface.address | string))
+      - >-
+        interface.prefix is not defined or
+        (interface.address is defined and interface.prefix
+         | network_valid_prefix(interface.address, network_ipv6_enabled | default(false) | bool))
+      - >-
+        interface.netmask is not defined or
+        (interface.address is defined and '/' not in (interface.address | string)
+         and interface.address | string | network_is_ipv4_address)
+      - interface.netmask is not defined or interface.netmask | network_is_ipv4_netmask
+      - >-
+        interface.gateway is not defined or
+        interface.gateway | string
+        | network_valid_address(network_ipv6_enabled | default(false) | bool)
+      - interface.mtu is not defined or (interface.mtu | string is match('^[0-9]+$') and interface.mtu | int >= 576 and interface.mtu | int <= 65535)
+      - >-
+        interface.vlans is not defined or
+        (interface.vlans is sequence and interface.vlans is not string and
+         interface.vlans | map('string')
+         | select('match', '^[A-Za-z0-9_.-]{1,15}$') | list | length
+         == interface.vlans | length)
+      - interface.bond is not defined or (interface.bond is string and interface.bond is match('^[A-Za-z0-9_.-]{1,15}$'))
+    fail_msg: "Each network interface needs a safe name and either address/prefix, CIDR addresses or dhcp: true."
   loop: "{{ network_interfaces }}"
   loop_control:
     loop_var: interface
-    label: "{{ interface.name | default('unnamed') }}"
+    label: "{{ interface.name | default('unnamed') if interface is mapping else 'invalid' }}"
 
 - name: Validate network VLAN definitions
   ansible.builtin.assert:
     that:
+      - vlan is mapping
       - vlan.name is defined
-      - vlan.name | string | length > 0
+      - vlan.name is string
+      - vlan.name is match('^[A-Za-z0-9_.-]{1,15}$')
       - vlan.id is defined
+      - vlan.id | string is match('^[0-9]+$')
       - vlan.id | int >= 1
       - vlan.id | int <= 4094
-    fail_msg: "Each network VLAN needs a name and an id between 1 and 4094."
+      - vlan.dhcp is not defined or vlan.dhcp is boolean
+      - not ((vlan.dhcp | default(false) | bool) and (vlan.address is defined or vlan.addresses is defined))
+      - not (vlan.address is defined and vlan.addresses is defined)
+      - >-
+        vlan.address is not defined or
+        vlan.address | string
+        | network_valid_address_or_interface(network_ipv6_enabled | default(false) | bool)
+      - >-
+        vlan.addresses is not defined or
+        vlan.addresses | network_valid_interfaces(network_ipv6_enabled | default(false) | bool)
+      - vlan.prefix is not defined or (vlan.address is defined and '/' not in (vlan.address | string))
+      - >-
+        vlan.prefix is not defined or
+        (vlan.address is defined and vlan.prefix
+         | network_valid_prefix(vlan.address, network_ipv6_enabled | default(false) | bool))
+      - >-
+        vlan.netmask is not defined or
+        (vlan.address is defined and '/' not in (vlan.address | string)
+         and vlan.address | string | network_is_ipv4_address)
+      - vlan.netmask is not defined or vlan.netmask | network_is_ipv4_netmask
+      - >-
+        vlan.gateway is not defined or
+        vlan.gateway | string
+        | network_valid_address(network_ipv6_enabled | default(false) | bool)
+      - vlan.mtu is not defined or (vlan.mtu | string is match('^[0-9]+$') and vlan.mtu | int >= 576 and vlan.mtu | int <= 65535)
+    fail_msg: "Each network VLAN needs a safe name, an id between 1 and 4094 and valid IP addresses when set."
   loop: "{{ network_vlans }}"
   loop_control:
     loop_var: vlan
-    label: "{{ vlan.name | default('unnamed') }}"
+    label: "{{ vlan.name | default('unnamed') if vlan is mapping else 'invalid' }}"
 
 - name: Validate network bond definitions
   ansible.builtin.assert:
     that:
+      - bond is mapping
       - bond.name is defined
-      - bond.name | string | length > 0
+      - bond.name is string
+      - bond.name is match('^[A-Za-z0-9_.-]{1,15}$')
       - bond.interfaces is defined
+      - bond.interfaces is sequence
       - bond.interfaces is not string
       - bond.interfaces | length > 0
       - bond.interfaces | unique | length == bond.interfaces | length
       - bond.name not in bond.interfaces
-    fail_msg: "Each network bond needs a name and a unique non-empty list of member interfaces."
+      - bond.mode | default('802.3ad') in ['balance-rr', 'active-backup', 'balance-xor', 'broadcast', '802.3ad', 'balance-tlb', 'balance-alb']
+      - bond.dhcp is not defined or bond.dhcp is boolean
+      - not ((bond.dhcp | default(false) | bool) and (bond.address is defined or bond.addresses is defined))
+      - not (bond.address is defined and bond.addresses is defined)
+      - >-
+        bond.address is not defined or
+        bond.address | string
+        | network_valid_address_or_interface(network_ipv6_enabled | default(false) | bool)
+      - >-
+        bond.addresses is not defined or
+        bond.addresses | network_valid_interfaces(network_ipv6_enabled | default(false) | bool)
+      - bond.prefix is not defined or (bond.address is defined and '/' not in (bond.address | string))
+      - >-
+        bond.prefix is not defined or
+        (bond.address is defined and bond.prefix
+         | network_valid_prefix(bond.address, network_ipv6_enabled | default(false) | bool))
+      - >-
+        bond.netmask is not defined or
+        (bond.address is defined and '/' not in (bond.address | string)
+         and bond.address | string | network_is_ipv4_address)
+      - bond.netmask is not defined or bond.netmask | network_is_ipv4_netmask
+      - >-
+        bond.gateway is not defined or
+        bond.gateway | string
+        | network_valid_address(network_ipv6_enabled | default(false) | bool)
+      - bond.mtu is not defined or (bond.mtu | string is match('^[0-9]+$') and bond.mtu | int >= 576 and bond.mtu | int <= 65535)
+      - bond.transmit_hash_policy is not defined or bond.transmit_hash_policy in ['layer2', 'layer2+3', 'layer3+4', 'encap2+3', 'encap3+4', 'vlan+srcmac']
+      - bond.lacp_transmit_rate is not defined or bond.lacp_transmit_rate in ['slow', 'fast']
+      - bond.primary_reselect is not defined or bond.primary_reselect in ['always', 'better', 'failure']
+      - bond.mii_monitor_sec is not defined or (bond.mii_monitor_sec | string is match('^[0-9]+(ms|s)?$'))
+      - bond.min_links is not defined or (bond.min_links | string is match('^[0-9]+$') and bond.min_links | int >= 1 and bond.min_links | int <= 255)
+    fail_msg: "Each network bond needs a safe name, a valid mode and a unique non-empty list of member interfaces."
   loop: "{{ network_bonds }}"
   loop_control:
     loop_var: bond
-    label: "{{ bond.name | default('unnamed') }}"
+    label: "{{ bond.name | default('unnamed') if bond is mapping else 'invalid' }}"
+
+- name: Validate per-interface DNS overrides
+  ansible.builtin.assert:
+    that:
+      - entry.dns is sequence
+      - entry.dns is not string
+      - >-
+        entry.dns | map('string')
+        | map('network_valid_address', network_ipv6_enabled | default(false) | bool)
+        | select | list | length == entry.dns | length
+    fail_msg: "Per-interface DNS overrides must be a list of valid enabled IP addresses."
+  loop: "{{ (network_interfaces + network_vlans + network_bonds) | selectattr('dns', 'defined') | list }}"
+  loop_control:
+    loop_var: entry
+    label: "{{ entry.name | default('unnamed') }}"
+
+- name: Compute network object names
+  ansible.builtin.set_fact:
+    network_interface_names: "{{ network_interfaces | map(attribute='name') | list }}"
+    network_vlan_names: "{{ network_vlans | map(attribute='name') | list }}"
+    network_bond_names: "{{ network_bonds | map(attribute='name') | list }}"
+    network_defined_names: >-
+      {{ (network_interfaces | map(attribute='name') | list)
+         + (network_vlans | map(attribute='name') | list)
+         + (network_bonds | map(attribute='name') | list) }}
 
 - name: Validate unique network object names
   ansible.builtin.assert:
     that:
       - network_defined_names | length == network_defined_names | unique | length
     fail_msg: "Network interfaces, VLANs and bonds must use unique names."
+
+- name: Validate network bond members are unique across bonds
+  ansible.builtin.assert:
+    that:
+      - network_bond_members | length == network_bond_members | unique | length
+    fail_msg: "A network interface cannot be a member of several bonds."
   vars:
-    network_defined_names: >-
-      {{ (network_interfaces | map(attribute='name') | list)
-         + (network_vlans | map(attribute='name') | list)
-         + (network_bonds | map(attribute='name') | list) }}
+    network_bond_members: "{{ network_bonds | map(attribute='interfaces') | flatten | list }}"
+
+- name: Validate network bond member names
+  ansible.builtin.assert:
+    that:
+      - item.1 is string
+      - item.1 is match('^[A-Za-z0-9_.-]{1,15}$')
+      - item.1 not in network_defined_names
+    fail_msg: "Each network bond member needs a safe name and cannot also be defined as an interface, VLAN or bond."
+  loop: "{{ network_bonds | subelements('interfaces') }}"
+  loop_control:
+    label: "{{ item.0.name }}-{{ item.1 | default('unnamed') }}"
+
+- name: Validate network interface VLAN and bond references
+  ansible.builtin.assert:
+    that:
+      - >-
+        interface.vlans | default([])
+        | difference(network_vlan_names) | length == 0
+      - interface.bond is not defined or interface.bond in network_bond_names
+    fail_msg: "Network interface VLAN and bond references must point to defined VLANs and bonds."
+  loop: "{{ network_interfaces }}"
+  loop_control:
+    loop_var: interface
+    label: "{{ interface.name }}"
+
+- name: Compute configured VLAN network names
+  ansible.builtin.set_fact:
+    network_vlan_network_names: >-
+      {{ ((network_vlans | selectattr('address', 'defined') | map(attribute='name') | list)
+         + (network_vlans | selectattr('addresses', 'defined') | map(attribute='name') | list)
+         + (network_vlans | selectattr('dhcp', 'defined') | selectattr('dhcp') | map(attribute='name') | list)) | unique }}
 
 - name: Validate network route definitions
   ansible.builtin.assert:
     that:
+      - route is mapping
       - route.interface is defined
-      - route.interface | string | length > 0
-      - route.destination is defined
-      - route.destination | string | length > 0
+      - route.interface is string
+      - route.interface | length > 0
       - route.interface in network_route_interfaces
-    fail_msg: "Each network route needs a destination and an existing addressed interface."
+      - route.destination is defined
+      - route.destination is string
+      - route.destination | length > 0
+      - >-
+        route.destination == 'default' or
+        route.destination | network_valid_network(network_ipv6_enabled | default(false) | bool)
+      - >-
+        route.gateway is not defined or
+        route.gateway | string
+        | network_valid_address(network_ipv6_enabled | default(false) | bool)
+      - route.metric is not defined or (route.metric | string is match('^[0-9]+$'))
+      - route.table is not defined or route.table | string is match('^[A-Za-z0-9_.-]+$')
+    fail_msg: "Each network route needs a valid destination and an existing interface."
   loop: "{{ network_routes }}"
   loop_control:
     loop_var: route
-    label: "{{ route.destination | default('unnamed') }}"
+    label: "{{ route.destination | default('unnamed') if route is mapping else 'invalid' }}"
   vars:
     network_route_interfaces: >-
-      {{ (network_interfaces | map(attribute='name') | list)
-         + (network_vlans | selectattr('address', 'defined') | map(attribute='name') | list) }}
+      {{ (network_interface_names
+         + (network_vlan_network_names | default([]))
+         + network_bond_names) | unique }}
 
 - name: Validate network route uniqueness
   ansible.builtin.assert:
@@ -98,25 +300,29 @@
 - name: Compute managed network interfaces
   ansible.builtin.set_fact:
     network_managed_interfaces: >-
-      {{ (network_interfaces | map(attribute='name') | list)
-         + (network_vlans | selectattr('address', 'defined') | map(attribute='name') | list)
-         + (network_bonds | map(attribute='name') | list) }}
+      {{ (network_interface_names
+         + (network_vlan_network_names | default([]))
+         + network_bond_names
+         + (network_bonds | map(attribute='interfaces') | flatten | list)) | unique }}
 
 - name: Compute managed network definition paths
   ansible.builtin.set_fact:
     network_managed_paths: >-
-      {{ (network_interfaces | map(attribute='name')
+      {{ (network_interface_names
           | map('regex_replace', '^', '/etc/systemd/network/10-')
           | map('regex_replace', '$', '.network') | list)
-         + (network_vlans | map(attribute='name')
+         + (network_vlan_names
             | map('regex_replace', '^', '/etc/systemd/network/10-')
             | map('regex_replace', '$', '.netdev') | list)
-         + (network_vlans | selectattr('address', 'defined') | map(attribute='name')
+         + (network_vlan_network_names | default([])
             | map('regex_replace', '^', '/etc/systemd/network/10-')
             | map('regex_replace', '$', '.network') | list)
-         + (network_bonds | map(attribute='name')
+         + (network_bond_names
             | map('regex_replace', '^', '/etc/systemd/network/10-')
-            | map('regex_replace', '$', '.netdev') | list) }}
+            | map('regex_replace', '$', '.netdev') | list)
+         + (network_bond_names
+            | map('regex_replace', '^', '/etc/systemd/network/10-')
+            | map('regex_replace', '$', '.network') | list) }}
 
 - name: Add bond member definition paths
   ansible.builtin.set_fact:

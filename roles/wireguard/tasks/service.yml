@@ -5,14 +5,18 @@
     state: started
     enabled: true
   loop: "{{ wireguard_interfaces }}"
-  when: not wireguard_ha_enabled | bool
+  when:
+    - not (wireguard_ha_enabled | bool)
+    - ansible_facts.services['wg-quick@' ~ item.name ~ '.service'] is defined or not ansible_check_mode
 
 - name: Disable WireGuard autostart in HA
   ansible.builtin.systemd:
     name: "wg-quick@{{ item.name }}"
     enabled: false
   loop: "{{ wireguard_interfaces }}"
-  when: wireguard_ha_enabled | bool
+  when:
+    - wireguard_ha_enabled | bool
+    - ansible_facts.services['wg-quick@' ~ item.name ~ '.service'] is defined or not ansible_check_mode
 
 - name: Gather service facts
   ansible.builtin.service_facts:
@@ -23,6 +27,7 @@
     state: stopped
     enabled: false
   loop: "{{ wireguard_obsolete_units }}"
+  when: ansible_facts.services[item] is defined or not ansible_check_mode
   vars:
     wireguard_obsolete_units: >-
       {{ (ansible_facts.services | list)

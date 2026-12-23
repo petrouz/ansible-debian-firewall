@@ -1,0 +1,19 @@
+---
+- name: Confirm firewall configuration
+  hosts: firewalls
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Check anti-lockout helper
+      ansible.builtin.stat:
+        path: /usr/local/sbin/firewall-rollback
+      register: firewall_rollback_helper
+
+    - name: Cancel the scheduled rollback
+      ansible.builtin.command:
+        cmd: /usr/local/sbin/firewall-rollback confirm
+      changed_when: true
+      when:
+        - firewall_rollback_helper.stat.exists
+        - not ansible_check_mode

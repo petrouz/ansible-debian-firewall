@@ -3,3 +3,6 @@
   ansible.builtin.apt:
     name: "{{ base_packages }}"
     state: present
+
+- name: Refresh service facts after installing base packages
+  ansible.builtin.service_facts:

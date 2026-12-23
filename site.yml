@@ -2,14 +2,52 @@
 - name: Deploy Debian firewalls
   hosts: firewalls
   become: true
+  serial: 1
+  any_errors_fatal: true
   pre_tasks:
     - name: Gather service facts
       ansible.builtin.service_facts:
+      tags: [always]
+
+    - name: Validate site configuration across firewalls
+      ansible.builtin.import_tasks: tasks/validate-ha.yml
+      tags: [always]
 
     - name: Update apt cache
       ansible.builtin.apt:
         update_cache: true
         cache_valid_time: 3600
+      tags: [always]
+
+    - name: Validate anti-lockout rollback settings
+      ansible.builtin.assert:
+        that:
+          - (firewall_rollback_delay | default(600) | string) is match('^[0-9]+$')
+          - (firewall_rollback_delay | default(600) | int) > 0
+        fail_msg: "firewall_rollback_delay must be a positive number of seconds."
+      tags: [always]
+      when: firewall_rollback_enabled | default(true) | bool
+
+    - name: Install anti-lockout rollback helper
+      ansible.builtin.copy:
+        src: files/firewall-rollback.sh
+        dest: /usr/local/sbin/firewall-rollback
+        owner: root
+        group: root
+        mode: "0750"
+      tags: [always]
+      when: firewall_rollback_enabled | default(true) | bool
+
+    - name: Schedule automatic firewall rollback
+      ansible.builtin.command:
+        cmd: "/usr/local/sbin/firewall-rollback schedule {{ firewall_rollback_delay | default(600) | int }}"
+      register: firewall_rollback_schedule
+      changed_when: "firewall_rollback_schedule.stdout is defined and 'scheduled' in firewall_rollback_schedule.stdout"
+      tags: [always]
+      when:
+        - firewall_rollback_enabled | default(true) | bool
+        - not ansible_check_mode
+
   roles:
     - { role: base, tags: [base] }
     - { role: network, tags: [network] }
@@ -19,3 +57,18 @@
     - { role: frr, tags: [frr] }
     - { role: conntrackd, tags: [conntrackd] }
     - { role: keepalived, tags: [keepalived] }
+
+  post_tasks:
+    - name: Flush handlers before confirming configuration
+      ansible.builtin.meta: flush_handlers
+      tags: [always]
+
+    - name: Confirm firewall configuration after successful deployment
+      ansible.builtin.command:
+        cmd: /usr/local/sbin/firewall-rollback confirm
+      changed_when: false
+      tags: [always]
+      when:
+        - firewall_rollback_enabled | default(true) | bool
+        - not (firewall_rollback_require_confirm | default(false) | bool)
+        - not ansible_check_mode

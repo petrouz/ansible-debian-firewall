@@ -4,28 +4,91 @@
   when: ansible_facts.services is not defined
 
 - name: Configure nftables
-  when: nftables_enabled
+  when: nftables_enabled | bool
   block:
     - name: Validate nftables configuration
       ansible.builtin.assert:
         that:
           - nftables_config is mapping
+          - nftables_config.keys() | difference(['vars', 'tables', 'path', 'service']) | length == 0
           - nftables_config.tables is defined
           - nftables_config.tables is mapping
           - nftables_config.tables | length > 0
-          - nftables_config.path | default('/etc/nftables.conf') | string | length > 0
-          - nftables_config.service | default('nftables') | string | length > 0
-        fail_msg: "nftables requires a configuration path, a service name and at least one table."
+          - nftables_config.path | default('/etc/nftables.conf') | string is match('^/[A-Za-z0-9_./@-]+$')
+          - not (nftables_config.path | default('/etc/nftables.conf') | string is match('/$'))
+          - nftables_config.service | default('nftables') | string is match('^[A-Za-z0-9][A-Za-z0-9_.@-]*$')
+          - not (nftables_config.service | default('nftables') | string is match('[.]service$'))
+          - (nftables_config.service | default('nftables')) != 'nftables' or (nftables_config.path | default('/etc/nftables.conf')) == '/etc/nftables.conf'
+          - nftables_config.vars | default({}) is mapping
+        fail_msg: >-
+          nftables requires an absolute configuration path, a service name
+          without .service and at least one table. The default nftables service
+          only supports /etc/nftables.conf.
+
+    - name: Validate nftables object types
+      ansible.builtin.assert:
+        that:
+          - nftables_interfaces is mapping
+          - nftables_services is mapping
+          - nftables_hosts is mapping
+          - nftables_host_groups is mapping
+          - nftables_networks is mapping
+          - nftables_rules is sequence and nftables_rules is not string
+          - nftables_input_rules is sequence and nftables_input_rules is not string
+          - nftables_forward_rules is sequence and nftables_forward_rules is not string
+          - nftables_nat_rules is sequence and nftables_nat_rules is not string
+          - nftables_default_input_rules is sequence and nftables_default_input_rules is not string
+          - nftables_default_input_policy_rules is sequence and nftables_default_input_policy_rules is not string
+          - nftables_default_forward_rules is sequence and nftables_default_forward_rules is not string
+        fail_msg: "nftables objects must be mappings and rule lists must be lists."
+
+    - name: Validate nftables default rule lines
+      ansible.builtin.assert:
+        that:
+          - default_rule is string
+          - default_rule | length > 0
+          - default_rule is not search('[\r\n;]')
+        fail_msg: "Each default nftables rule must be a non-empty single-line string without ';'."
+      loop: >-
+        {{ (nftables_default_input_rules | default([]))
+           + (nftables_default_input_policy_rules | default([]))
+           + (nftables_default_forward_rules | default([])) }}
+      loop_control:
+        loop_var: default_rule
+        label: "{{ default_rule | default('invalid') | truncate(40, true, '') if default_rule is string else 'invalid' }}"
+
+    - name: Validate nftables logging settings
+      ansible.builtin.assert:
+        that:
+          - nftables_log_prefix is string
+          - nftables_log_prefix is match('^[A-Za-z0-9_.:-]+$')
+          - nftables_log_rate is string
+          - nftables_log_rate is match('^[1-9][0-9]*/[A-Za-z]+( burst [1-9][0-9]* packets)?$')
+        fail_msg: "nftables_log_prefix and nftables_log_rate must be safe single-line values."
+
+    - name: Validate nftables variables
+      ansible.builtin.assert:
+        that:
+          - item.key | string is match('^[A-Za-z_][A-Za-z0-9_]*$')
+          - item.value is string or item.value is number or item.value is boolean
+          - item.value | string | length > 0
+          - item.value | string is not search('[\r\n;]')
+        fail_msg: "Each nftables variable needs a valid identifier and a single-line value without ';'."
+      loop: "{{ nftables_config.vars | default({}) | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
 
     - name: Validate nftables tables
       ansible.builtin.assert:
         that:
-          - table.key | string | length > 0
-          - table.value.type | default('inet') in ['inet', 'ip', 'ip6', 'arp', 'bridge', 'netdev']
+          - table.value is mapping
+          - table.value.keys() | difference(['type', 'chains']) | length == 0
+          - table.key | string is match('^[A-Za-z_][A-Za-z0-9_]*$')
+          - table.value.type | default('inet') in ['inet', 'ip']
           - table.value.chains is defined
           - table.value.chains is mapping
           - table.value.chains | length > 0
-        fail_msg: "Each nftables table needs a supported type and at least one chain."
+        fail_msg: "Each nftables table needs a safe name, the inet or ip type and at least one chain."
       loop: "{{ nftables_config.tables | dict2items }}"
       loop_control:
         loop_var: table
@@ -34,11 +97,24 @@
     - name: Validate nftables chains
       ansible.builtin.assert:
         that:
-          - chain.key | string | length > 0
+          - chain.value is mapping
+          - chain.value.keys() | difference(['type', 'hook', 'priority', 'policy', 'rules']) | length == 0
+          - chain.key | string is match('^[A-Za-z_][A-Za-z0-9_]*$')
           - chain.value.hook is not defined or chain.value.hook in ['input', 'forward', 'output', 'prerouting', 'postrouting']
           - chain.value.policy is not defined or chain.value.policy in ['accept', 'drop']
           - chain.value.type | default('filter') in ['filter', 'nat', 'route']
-        fail_msg: "Each nftables chain needs a valid name, hook, policy and type."
+          - chain.value.priority is not defined or chain.value.priority | string is match('^-?[A-Za-z0-9_]+$')
+          - chain.value.hook is defined or chain.value.type is not defined
+          - chain.value.hook is defined or chain.value.priority is not defined
+          - chain.value.hook is defined or chain.value.policy is not defined
+          - chain.value.hook is not defined or chain.value.type | default('filter') != 'filter' or chain.value.hook in ['input', 'forward', 'output']
+          - >-
+            chain.value.hook is not defined
+            or chain.value.type | default('filter') != 'nat'
+            or chain.value.hook in ['input', 'output', 'prerouting', 'postrouting']
+          - chain.value.hook is not defined or chain.value.type | default('filter') != 'route' or chain.value.hook == 'output'
+          - chain.value.rules is not defined or (chain.value.rules is sequence and chain.value.rules is not string)
+        fail_msg: "Each nftables chain needs a valid name, type, hook, priority and policy."
       loop: >-
         {{ nftables_config.tables.values()
            | map(attribute='chains')
@@ -48,23 +124,85 @@
         loop_var: chain
         label: "{{ chain.key }}"
 
+    - name: Validate nftables raw chain rules
+      ansible.builtin.assert:
+        that:
+          - raw_rule is mapping
+          - raw_rule.keys() | difference(['raw']) | length == 0
+          - raw_rule.raw is defined
+          - raw_rule.raw is string
+          - raw_rule.raw | length > 0
+          - raw_rule.raw is not search('[\r\n;]')
+        fail_msg: "Each raw nftables chain rule must be a mapping with a single-line 'raw' string."
+      loop: >-
+        {{ nftables_config.tables.values()
+           | map(attribute='chains')
+           | map('dict2items')
+           | map(attribute='value')
+           | selectattr('rules', 'defined')
+           | map(attribute='rules')
+           | flatten(levels=1) }}
+      loop_control:
+        loop_var: raw_rule
+        label: "{{ raw_rule.raw | default('invalid') | truncate(40, true, '') if raw_rule is mapping else 'invalid' }}"
+
+    - name: Validate unique nftables chain names
+      ansible.builtin.assert:
+        that:
+          - nftables_chain_names | length == nftables_chain_names | unique | length
+        fail_msg: "Chain names must be unique across all nftables tables."
+      vars:
+        nftables_chain_names: >-
+          {{ nftables_config.tables.values()
+             | map(attribute='chains')
+             | map('dict2items')
+             | flatten(levels=1)
+             | map(attribute='key') | list }}
+
     - name: Validate nftables interface aliases
       ansible.builtin.assert:
         that:
-          - item.key | string | length > 0
-          - item.value | string | length > 0
-          - item.value is match('^[^\s]+$')
-        fail_msg: "Each nftables interface alias needs a name and a valid interface."
+          - item.key | string is match('^[A-Za-z0-9_.-]+$')
+          - item.value | string is match('^[A-Za-z0-9_.:@-]+$')
+        fail_msg: "Each nftables interface alias needs a safe name and a valid interface."
       loop: "{{ nftables_interfaces | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Validate nftables hosts
+      ansible.builtin.assert:
+        that:
+          - item.key | string is match('^[A-Za-z_][A-Za-z0-9_]*$')
+          - item.value | string | nftables_valid_ipv4_address
+        fail_msg: "Each nftables host needs a safe name and an IPv4 address."
+      loop: "{{ nftables_hosts | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Validate nftables networks
+      ansible.builtin.assert:
+        that:
+          - item.key | string is match('^[A-Za-z_][A-Za-z0-9_]*$')
+          - item.value is sequence
+          - item.value is not string
+          - item.value | length > 0
+          - item.value | map('string') | map('nftables_valid_ipv4_network') | select | list | length == item.value | length
+        fail_msg: "Each nftables network needs a safe name and a non-empty list of IPv4 CIDR networks."
+      loop: "{{ nftables_networks | dict2items }}"
       loop_control:
         label: "{{ item.key }}"
 
     - name: Validate nftables host groups
       ansible.builtin.assert:
         that:
+          - group.value is mapping
+          - group.value.keys() | difference(['hosts']) | length == 0
+          - group.key | string is match('^[A-Za-z_][A-Za-z0-9_]*$')
+          - group.value.hosts | default([]) is sequence
           - group.value.hosts | default([]) is not string
+          - group.value.hosts | default([]) | length > 0
           - group.value.hosts | default([]) | difference(nftables_hosts.keys() | list) | length == 0
-        fail_msg: "Each nftables host group must only reference defined hosts."
+        fail_msg: "Each nftables host group must define hosts and only reference defined hosts."
       loop: "{{ nftables_host_groups | dict2items }}"
       loop_control:
         loop_var: group
@@ -73,21 +211,29 @@
     - name: Validate nftables services
       ansible.builtin.assert:
         that:
+          - service.value is mapping
+          - service.value.keys() | difference(['protocols']) | length == 0
+          - service.key | string is match('^[A-Za-z_][A-Za-z0-9_]*$')
           - service.value.protocols is defined
           - service.value.protocols is mapping
           - service.value.protocols | length > 0
-        fail_msg: "Each nftables service needs at least one protocol."
+        fail_msg: "Each nftables service needs a safe name and at least one protocol."
       loop: "{{ nftables_services | dict2items }}"
       loop_control:
         loop_var: service
         label: "{{ service.key }}"
 
-    - name: Validate nftables service protocols
+    - name: Validate nftables service protocols and ports
       ansible.builtin.assert:
         that:
           - protocol.key in ['tcp', 'udp', 'sctp', 'dccp']
+          - protocol.value is sequence
+          - protocol.value is not string
           - protocol.value | length > 0
-        fail_msg: "Each nftables service protocol must be supported and define ports."
+          - protocol.value | map('string') | select('match', '^[0-9]+$') | list | length == protocol.value | length
+          - protocol.value | map('int') | min >= 1
+          - protocol.value | map('int') | max <= 65535
+        fail_msg: "Each nftables service protocol must be supported and define valid ports between 1 and 65535."
       loop: >-
         {{ nftables_services.values()
            | map(attribute='protocols')
@@ -97,6 +243,40 @@
         loop_var: protocol
         label: "{{ protocol.key }}"
 
+    - name: Initialize nftables service port set names
+      ansible.builtin.set_fact:
+        nftables_port_set_names: []
+
+    - name: Compute nftables service port set names
+      ansible.builtin.set_fact:
+        nftables_port_set_names: >-
+          {{ (nftables_port_set_names | default([]))
+             + (item.value.protocols.keys()
+                | map('regex_replace', '^', item.key ~ '_')
+                | map('regex_replace', '$', '_ports') | list) }}
+      loop: "{{ nftables_services | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Validate unique nftables identifiers
+      ansible.builtin.assert:
+        that:
+          - nftables_all_identifiers | length == nftables_all_identifiers | unique | length
+        fail_msg: "nftables variables, tables, chains and set names must be unique."
+      vars:
+        nftables_all_identifiers: >-
+          {{ ((nftables_config.vars | default({})).keys() | list)
+             + (nftables_config.tables.keys() | list)
+             + (nftables_config.tables.values()
+                | map(attribute='chains')
+                | map('dict2items')
+                | flatten(levels=1)
+                | map(attribute='key') | list)
+             + (nftables_networks.keys() | list)
+             + (nftables_hosts.keys() | list)
+             + (nftables_host_groups.keys() | list)
+             + (nftables_port_set_names | default([]) | list) }}
+
     - name: Validate nftables references
       ansible.builtin.assert:
         that:
@@ -105,13 +285,33 @@
           - item.dnat_to is not defined or item.dnat_to in nftables_hosts
           - item.source_group is not defined or item.source_group in nftables_host_groups
           - item.destination_group is not defined or item.destination_group in nftables_host_groups
-          - item.source_network is not defined or '/' in item.source_network or item.source_network in nftables_networks
-          - item.destination_network is not defined or '/' in item.destination_network or item.destination_network in nftables_networks
-          - item.source_interface is not defined or item.source_interface is match('^[^\s]+$')
-          - item.destination_interface is not defined or item.destination_interface is match('^[^\s]+$')
+          - >-
+            item.source_network is not defined or
+            (item.source_network is string and
+             (('/' in item.source_network
+               and item.source_network | nftables_valid_ipv4_network)
+              or ('/' not in item.source_network
+                  and item.source_network in nftables_networks)))
+          - >-
+            item.destination_network is not defined or
+            (item.destination_network is string and
+             (('/' in item.destination_network
+               and item.destination_network | nftables_valid_ipv4_network)
+              or ('/' not in item.destination_network
+                  and item.destination_network in nftables_networks)))
+          - item.source_interface is not defined or (item.source_interface is string and item.source_interface is match('^[A-Za-z0-9_.:@-]+$'))
+          - item.destination_interface is not defined or (item.destination_interface is string and item.destination_interface is match('^[A-Za-z0-9_.:@-]+$'))
           - item.action in ['accept', 'drop', 'reject', 'dnat', 'masquerade']
           - item.chain in nftables_defined_chains
-        fail_msg: "Rule references an undefined nftables object or chain."
+          - >-
+            item.source_port is not defined or
+            (item.source_port | string is match('^[0-9]+$')
+             and item.source_port | int >= 1 and item.source_port | int <= 65535)
+          - >-
+            item.destination_port is not defined or
+            (item.destination_port | string is match('^[0-9]+$')
+             and item.destination_port | int >= 1 and item.destination_port | int <= 65535)
+        fail_msg: "Rule references an undefined nftables object, chain, address or port."
       loop: "{{ nftables_effective_rules }}"
       vars:
         nftables_effective_rules: >-
@@ -134,6 +334,45 @@
         name: nftables
         state: present
 
+    - name: Refresh service facts after installing nftables
+      ansible.builtin.service_facts:
+
+    - name: Ensure the nftables service unit exists
+      ansible.builtin.assert:
+        that:
+          - (nftables_config.service | default('nftables')) ~ '.service' in ansible_facts.services or ansible_check_mode
+        fail_msg: "The configured nftables service unit does not exist on the host."
+
+    - name: Locate nft binary
+      ansible.builtin.shell:
+        cmd: command -v nft
+      register: nftables_binary_lookup
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Ensure nft binary is available
+      ansible.builtin.assert:
+        that:
+          - nftables_binary_lookup.rc == 0 or ansible_check_mode
+        fail_msg: "The nft binary is required to validate and apply the nftables configuration."
+
+    - name: Record managed nftables marker
+      ansible.builtin.copy:
+        content: "managed\n"
+        dest: /etc/ansible-debian-firewall-nftables.managed
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Create nftables configuration directory
+      ansible.builtin.file:
+        path: "{{ nftables_config.path | default('/etc/nftables.conf') | dirname }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
     - name: Deploy nftables configuration
       ansible.builtin.template:
         src: nftables.conf.j2
@@ -141,7 +380,9 @@
         owner: root
         group: root
         mode: "0640"
-        validate: "nft -c -f %s"
+        validate: >-
+          {{ ((nftables_binary_lookup.stdout | default('') | trim) ~ ' -c -f %s')
+             if (nftables_binary_lookup.rc | default(1)) == 0 else omit }}
       notify: Reload nftables
 
     - name: Enable nftables
@@ -149,7 +390,8 @@
         name: "{{ nftables_config.service | default('nftables') }}"
         enabled: true
         state: started
+      when: (nftables_config.service | default('nftables')) ~ '.service' in ansible_facts.services or not ansible_check_mode
 
 - name: Disable nftables
   ansible.builtin.include_tasks: disable.yml
-  when: not nftables_enabled
+  when: not (nftables_enabled | bool)

@@ -4,15 +4,31 @@
   when: ansible_facts.services is not defined
 
 - name: Configure FRR
-  when: frr_enabled
+  when: frr_enabled | bool
   block:
     - name: Validate FRR configuration
       ansible.builtin.assert:
         that:
+          - frr_daemons is sequence and frr_daemons is not string
           - frr_daemons | length > 0
           - "'zebra' in frr_daemons"
           - frr_daemons | difference(['zebra', 'bgpd', 'ospfd', 'ospf6d', 'bfdd', 'staticd']) | length == 0
-        fail_msg: "FRR requires the zebra daemon and only supported daemon names."
+          - frr_configs is mapping
+          - frr_ipv6_forwarding is boolean
+          - frr_log_level in ['emergencies', 'alerts', 'critical', 'errors', 'warnings', 'notifications', 'informational', 'debugging']
+          - frr_version is string
+        fail_msg: "FRR requires zebra, supported daemon names, a log level, a mapping of configuration blocks and a string version."
+
+    - name: Validate FRR configuration blocks
+      ansible.builtin.assert:
+        that:
+          - item.key is string
+          - item.key | length > 0
+          - item.value is string
+        fail_msg: "Each FRR configuration block must have a string key and a string value."
+      loop: "{{ frr_configs | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
 
     - name: Install FRR
       ansible.builtin.apt:
@@ -24,20 +40,33 @@
         cmd: "dpkg-query -W -f='${Version}' frr"
       register: frr_version_output
       changed_when: false
+      failed_when: false
       check_mode: false
-      when: frr_version | length == 0
 
     - name: Set FRR version
       ansible.builtin.set_fact:
+        frr_package_installed: "{{ (frr_version_output.stdout | default('') | trim) | length > 0 }}"
         frr_effective_version: >-
-          {{ frr_version if frr_version | length > 0
-             else frr_version_output.stdout.split('-')[0].split('+')[0].split(':')[-1] }}
+          {%- if frr_version | string | length > 0 -%}{{ frr_version | string }}
+          {%- elif (frr_version_output.stdout | default('') | trim) | length > 0 -%}
+          {{ (frr_version_output.stdout | trim).split('-')[0].split('+')[0].split(':')[-1].split('.')[:2] | join('.') }}
+          {%- elif ansible_check_mode -%}0.0
+          {%- endif -%}
+
+    - name: Ensure the FRR package is installed
+      ansible.builtin.assert:
+        that:
+          - frr_package_installed | bool or ansible_check_mode
+        fail_msg: "The FRR package is not installed after the apt task."
 
     - name: Validate FRR version
       ansible.builtin.assert:
         that:
-          - frr_effective_version is match('^[0-9]+[.][0-9]+$')
+          - (frr_effective_version | string) is match('^[0-9]+[.][0-9]+$')
         fail_msg: "Unable to derive a major.minor FRR version, set frr_version explicitly."
+
+    - name: Refresh service facts after installing FRR
+      ansible.builtin.service_facts:
 
     - name: Deploy FRR daemons
       ansible.builtin.template:
@@ -47,6 +76,7 @@
         group: frr
         mode: "0640"
       notify: Restart FRR
+      when: frr_package_installed | bool
 
     - name: Deploy FRR configuration
       ansible.builtin.template:
@@ -55,15 +85,19 @@
         owner: frr
         group: frr
         mode: "0640"
+      no_log: true
       notify: Reload FRR configuration
+      when: frr_package_installed | bool
 
 - name: Ensure FRR is started and enabled
   ansible.builtin.systemd:
     name: frr
     state: started
     enabled: true
-  when: frr_enabled
+  when:
+    - frr_enabled | bool
+    - ansible_facts.services['frr.service'] is defined or not ansible_check_mode
 
 - name: Disable frr
   ansible.builtin.include_tasks: disable.yml
-  when: not frr_enabled
+  when: not (frr_enabled | bool)

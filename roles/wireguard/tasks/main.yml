@@ -4,21 +4,43 @@
   when: ansible_facts.services is not defined
 
 - name: Configure WireGuard
-  when: wireguard_enabled
+  when: wireguard_enabled | bool
   block:
     - name: Validate WireGuard interfaces
       ansible.builtin.assert:
         that:
+          - wireguard_interfaces is sequence
+          - wireguard_interfaces is not string
           - wireguard_interfaces | length > 0
+          - wg_interface is mapping
           - wg_interface.name is defined
-          - wg_interface.name | string | length > 0
+          - wg_interface.name is string
+          - wg_interface.name is match('^[A-Za-z0-9_.-]{1,15}$')
+          - not (wg_interface.address is defined and wg_interface.addresses is defined)
           - wg_interface.address is defined or wg_interface.addresses is defined
-          - wg_interface.private_key is not defined or wg_interface.private_key | string | length > 0
-        fail_msg: "Each WireGuard interface needs a name, an address and a non-empty private key when provided."
+          - wg_interface.address is not defined or wg_interface.address | string | wireguard_valid_address
+          - wg_interface.addresses is not defined or wg_interface.addresses | wireguard_all_valid_addresses
+          - wg_interface.private_key is not defined or wg_interface.private_key is string
+          - wg_interface.private_key is not defined or wg_interface.private_key | length == 0 or wg_interface.private_key | wireguard_valid_key
+          - >-
+            wg_interface.listen_port is not defined or
+            (wg_interface.listen_port | string is match('^[0-9]+$')
+             and wg_interface.listen_port | int >= 1
+             and wg_interface.listen_port | int <= 65535)
+          - >-
+            wg_interface.mtu is not defined or
+            (wg_interface.mtu | string is match('^[0-9]+$')
+             and wg_interface.mtu | int >= 576 and wg_interface.mtu | int <= 65535)
+          - wg_interface.table is not defined or ((wg_interface.table | string) in ['auto', 'off'] or (wg_interface.table | string) is match('^[0-9]+$'))
+          - wg_interface.fwmark is not defined or (wg_interface.fwmark | string) is match('^(0x[0-9A-Fa-f]+|[0-9]+)$')
+          - wg_interface.save_config is not defined or wg_interface.save_config is boolean
+          - wg_interface.peers is not defined or (wg_interface.peers is sequence and wg_interface.peers is not string)
+          - wg_interface.dns is not defined or wg_interface.dns | wireguard_valid_dns
+        fail_msg: "Each WireGuard interface needs a safe name, a valid CIDR address and a valid private key when provided."
       loop: "{{ wireguard_interfaces }}"
       loop_control:
         loop_var: wg_interface
-        label: "{{ wg_interface.name | default('unnamed') }}"
+        label: "{{ wg_interface.name | default('unnamed') if wg_interface is mapping else 'invalid' }}"
 
     - name: Validate WireGuard interface names
       ansible.builtin.assert:
@@ -29,29 +51,48 @@
     - name: Validate WireGuard peers
       ansible.builtin.assert:
         that:
+          - peer is mapping
           - peer.public_key is defined
-          - peer.public_key | string | length > 0
+          - peer.public_key is string
+          - peer.public_key | wireguard_valid_key
+          - peer.preshared_key is not defined or (peer.preshared_key is string and peer.preshared_key | wireguard_valid_key)
           - peer.allowed_ips is defined
-          - peer.allowed_ips | length > 0
-        fail_msg: "Each WireGuard peer requires a public_key and allowed_ips."
+          - peer.allowed_ips | wireguard_valid_allowed_ips
+          - peer.endpoint is not defined or peer.endpoint is string
+          - peer.endpoint is not defined or peer.endpoint | wireguard_valid_endpoint
+          - >-
+            peer.persistent_keepalive is not defined or
+            (peer.persistent_keepalive | string is match('^[0-9]+$')
+             and peer.persistent_keepalive | int >= 0
+             and peer.persistent_keepalive | int <= 65535)
+        fail_msg: "Each WireGuard peer requires valid public_key, allowed_ips and optional single-line endpoint values."
       loop: >-
         {{ wireguard_interfaces | selectattr('peers', 'defined')
            | map(attribute='peers')
            | flatten(levels=1) }}
       loop_control:
         loop_var: peer
-        label: "{{ peer.public_key | default('unnamed') | truncate(20, true, '') }}"
+        label: "{{ peer.public_key | default('unnamed') | truncate(20, true, '') if peer is mapping else 'invalid' }}"
+
+    - name: Validate WireGuard key directory
+      ansible.builtin.assert:
+        that:
+          - wireguard_key_directory | default('/etc/wireguard') == '/etc/wireguard'
+        fail_msg: "wireguard_key_directory must remain /etc/wireguard because the wg-quick@ systemd units load configurations from this path."
 
     - name: Validate WireGuard HA configuration
       ansible.builtin.assert:
         that:
           - wireguard_ha_primary | string | length > 0
-          - wireguard_ha_primary in groups['all']
-        fail_msg: "wireguard_ha_primary must name an inventory host when wireguard_ha_enabled is true."
+          - wireguard_ha_primary in (groups['firewalls'] | default(groups['all'] | default([])))
+        fail_msg: "wireguard_ha_primary must name a firewall inventory host when wireguard_ha_enabled is true."
       when: wireguard_ha_enabled | bool
 
     - name: Install WireGuard
       ansible.builtin.include_tasks: install.yml
+
+    - name: Refresh service facts after installing WireGuard
+      ansible.builtin.service_facts:
 
     - name: Manage WireGuard keys
       ansible.builtin.include_tasks: keys.yml
@@ -64,4 +105,4 @@
 
 - name: Disable wireguard
   ansible.builtin.include_tasks: disable.yml
-  when: not wireguard_enabled
+  when: not (wireguard_enabled | bool)

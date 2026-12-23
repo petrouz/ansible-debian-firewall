@@ -1,8 +1,42 @@
 ---
-- name: Stop and disable nftables
-  ansible.builtin.systemd:
-    name: "{{ nftables_config.service | default('nftables') }}"
-    enabled: false
-    state: stopped
-  when:
-    - (nftables_config.service | default('nftables')) ~ '.service' in ansible_facts.services
+- name: Check whether nftables configuration is managed by this role
+  ansible.builtin.stat:
+    path: /etc/ansible-debian-firewall-nftables.managed
+  register: nftables_managed_marker
+
+- name: Disable managed nftables configuration
+  when: nftables_managed_marker.stat.exists
+  block:
+    - name: Stop and disable nftables
+      ansible.builtin.systemd:
+        name: "{{ nftables_config.service | default('nftables') }}"
+        enabled: false
+        state: stopped
+      when:
+        - (nftables_config.service | default('nftables')) ~ '.service' in ansible_facts.services
+
+    - name: Locate nft binary
+      ansible.builtin.shell:
+        cmd: command -v nft
+      register: nftables_binary
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Flush active nftables ruleset
+      ansible.builtin.command:
+        cmd: "{{ nftables_binary.stdout | trim }} flush ruleset"
+      changed_when: true
+      when:
+        - nftables_binary.rc == 0
+        - not ansible_check_mode
+
+    - name: Remove nftables configuration
+      ansible.builtin.file:
+        path: "{{ nftables_config.path | default('/etc/nftables.conf') }}"
+        state: absent
+
+    - name: Remove managed nftables marker
+      ansible.builtin.file:
+        path: /etc/ansible-debian-firewall-nftables.managed
+        state: absent

@@ -4,51 +4,148 @@
   when: ansible_facts.services is not defined
 
 - name: Configure keepalived
-  when: keepalived_enabled
+  when: keepalived_enabled | bool
   block:
     - name: Validate keepalived variables
       ansible.builtin.assert:
         that:
           - keepalived_node_id is defined
-          - keepalived_node_id | string | length > 0
+          - keepalived_node_id | string is match('^[A-Za-z0-9_.-]+$')
+          - keepalived_state in ['MASTER', 'BACKUP']
           - keepalived_ha_interface is defined
-          - keepalived_ha_interface | string | length > 0
+          - keepalived_ha_interface | string is match('^[A-Za-z0-9_.:@-]+$')
           - keepalived_ha_interface in ansible_facts.interfaces | default([])
           - keepalived_ha_address is defined
+          - keepalived_ha_address | string is not search('[\r\n\s"]')
           - keepalived_ha_address | string | length > 0
+          - keepalived_ha_address | string | keepalived_valid_ip
           - keepalived_peer_ha_address is defined
+          - keepalived_peer_ha_address | string is not search('[\r\n\s"]')
           - keepalived_peer_ha_address | string | length > 0
+          - keepalived_peer_ha_address | string | keepalived_valid_ip
+          - keepalived_ha_address != keepalived_peer_ha_address
           - keepalived_priority is defined
           - keepalived_priority | int >= 1
           - keepalived_priority | int <= 254
+          - keepalived_virtual_router_id is defined
           - keepalived_virtual_router_id | int >= 1
           - keepalived_virtual_router_id | int <= 255
+          - keepalived_advert_int is defined
+          - keepalived_advert_int | string is match('^[0-9]+$')
+          - keepalived_advert_int | int >= 1
+          - keepalived_advert_int | int <= 255
+          - keepalived_nopreempt is boolean
+          - keepalived_preempt_delay | string is match('^[0-9]+$')
+          - keepalived_health_checks_enabled is boolean
+          - keepalived_health_check_default_route is boolean
+          - >-
+            keepalived_health_check_interval | string is match('^[0-9]+([.][0-9]+)?$')
+            and keepalived_health_check_interval | float > 0
+          - >-
+            keepalived_health_check_route_weight | string is match('^-?[0-9]+([.][0-9]+)?$')
+            and keepalived_health_check_route_weight | float >= -254
+            and keepalived_health_check_route_weight | float <= 254
+          - >-
+            keepalived_health_check_service_weight | string is match('^-?[0-9]+([.][0-9]+)?$')
+            and keepalived_health_check_service_weight | float >= -254
+            and keepalived_health_check_service_weight | float <= 254
+          - keepalived_health_check_fall | string is match('^[1-9][0-9]*$')
+          - keepalived_health_check_rise | string is match('^[1-9][0-9]*$')
+          - keepalived_virtual_ipaddresses is sequence
+          - keepalived_virtual_ipaddresses is not string
           - keepalived_virtual_ipaddresses | length > 0
-          - keepalived_virtual_ipaddresses | map(attribute='address') | unique | length == keepalived_virtual_ipaddresses | length
-          - keepalived_password | length > 0
-          - keepalived_password | length <= 8
-        fail_msg: "keepalived requires node_id, HA addresses on an existing interface, VIPs and an 8-character VRRP password."
+          - keepalived_password | string is match('^[^\s]{1,8}$')
+          - keepalived_health_check_services is sequence and keepalived_health_check_services is not string
+          - >-
+            keepalived_health_check_services | map('string')
+            | select('match', '^[A-Za-z0-9_.@-]+$') | list | length
+            == keepalived_health_check_services | length
+          - keepalived_track_interfaces is sequence and keepalived_track_interfaces is not string
+          - >-
+            keepalived_track_interfaces | map('string')
+            | select('match', '^[A-Za-z0-9_.:@-]+$') | list | length
+            == keepalived_track_interfaces | length
+          - keepalived_master_hooks is sequence and keepalived_master_hooks is not string
+          - keepalived_backup_hooks is sequence and keepalived_backup_hooks is not string
+          - keepalived_track_scripts is sequence and keepalived_track_scripts is not string
+        fail_msg: >-
+          keepalived requires node_id, both HA addresses on an existing interface,
+          VIPs, an 8-character VRRP password and safe services and interfaces.
 
     - name: Validate keepalived virtual IP addresses
       ansible.builtin.assert:
         that:
+          - vip is mapping
           - vip.address is defined
-          - vip.address | string | length > 0
+          - vip.address is string
+          - vip.address | length > 0
+          - vip.address is not search('[\r\n\s"]')
           - vip.prefix is defined
-          - vip.prefix | int >= 0
-          - vip.prefix | int <= 128
+          - vip.prefix | string is match('^[0-9]+$')
+          - vip.address | keepalived_valid_ip(vip.prefix)
           - vip.interface is defined
+          - vip.interface is string
+          - vip.interface is match('^[A-Za-z0-9_.:@-]+$')
           - vip.interface in ansible_facts.interfaces | default([])
         fail_msg: "Each keepalived VIP needs an address, a prefix and an existing interface."
       loop: "{{ keepalived_virtual_ipaddresses }}"
       loop_control:
         loop_var: vip
-        label: "{{ vip.address | default('unnamed') }}"
+        label: "{{ vip.address | default('unnamed') if vip is mapping else 'invalid' }}"
+
+    - name: Validate unique keepalived virtual IP addresses
+      ansible.builtin.assert:
+        that:
+          - >-
+            keepalived_virtual_ipaddresses | map(attribute='address') | unique | length
+            == keepalived_virtual_ipaddresses | length
+        fail_msg: "keepalived virtual IP addresses must be unique."
+
+    - name: Validate keepalived notify hooks
+      ansible.builtin.assert:
+        that:
+          - hook is string
+          - hook | length > 0
+          - hook is not search('[\r\n]')
+          - hook is not search('[\\\\]$')
+        fail_msg: "Each keepalived notify hook must be a non-empty single-line string."
+      loop: "{{ keepalived_master_hooks + keepalived_backup_hooks }}"
+      loop_control:
+        loop_var: hook
+        label: "{{ hook | default('invalid') | truncate(40, true, '') if hook is string else 'invalid' }}"
+
+    - name: Validate keepalived track scripts
+      ansible.builtin.assert:
+        that:
+          - script is mapping
+          - script.name is defined
+          - script.name is string
+          - script.name is match('^[A-Za-z_][A-Za-z0-9_]*$')
+          - script.script is defined
+          - script.script is string
+          - script.script | length > 0
+          - script.script is not search('[\r\n"]')
+          - script.interval is not defined or (script.interval | string is match('^[0-9]+([.][0-9]+)?$') and script.interval | float > 0)
+          - >-
+            script.weight is not defined or
+            (script.weight | string is match('^-?[0-9]+([.][0-9]+)?$')
+             and script.weight | float >= -254 and script.weight | float <= 254)
+          - script.fall is not defined or (script.fall | string is match('^[1-9][0-9]*$'))
+          - script.rise is not defined or (script.rise | string is match('^[1-9][0-9]*$'))
+          - script.timeout is not defined or (script.timeout | string is match('^[0-9]+([.][0-9]+)?$') and script.timeout | float > 0)
+        fail_msg: "Each keepalived track script needs a safe name, a single-line script and valid numeric options."
+      loop: "{{ keepalived_track_scripts }}"
+      loop_control:
+        loop_var: script
+        label: "{{ script.name | default('unnamed') if script is mapping else 'invalid' }}"
 
     - name: Install keepalived
       ansible.builtin.apt:
         name: keepalived
         state: present
+
+    - name: Refresh service facts after installing keepalived
+      ansible.builtin.service_facts:
 
     - name: Deploy keepalived MASTER notify script
       ansible.builtin.template:
@@ -57,6 +154,7 @@
         owner: root
         group: root
         mode: "0750"
+      no_log: true
 
     - name: Deploy keepalived BACKUP notify script
       ansible.builtin.template:
@@ -65,6 +163,7 @@
         owner: root
         group: root
         mode: "0750"
+      no_log: true
 
     - name: Deploy the default route health check script
       ansible.builtin.copy:
@@ -122,15 +221,19 @@
         group: root
         mode: "0600"
         validate: keepalived --config-test --use-file %s
+      no_log: true
       notify: Reload keepalived
+      when: ansible_facts.services['keepalived.service'] is defined or not ansible_check_mode
 
 - name: Ensure keepalived is started and enabled
   ansible.builtin.systemd:
     name: keepalived
     state: started
     enabled: true
-  when: keepalived_enabled
+  when:
+    - keepalived_enabled | bool
+    - ansible_facts.services['keepalived.service'] is defined or not ansible_check_mode
 
 - name: Disable keepalived
   ansible.builtin.include_tasks: disable.yml
-  when: not keepalived_enabled
+  when: not (keepalived_enabled | bool)

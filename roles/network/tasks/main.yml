@@ -4,7 +4,7 @@
   when: ansible_facts.services is not defined
 
 - name: Configure network with systemd-networkd
-  when: network_enabled
+  when: network_enabled | bool
   block:
     - name: Validate network definitions
       ansible.builtin.include_tasks: validate.yml
@@ -14,7 +14,13 @@
 
     - name: Verify network configuration
       ansible.builtin.include_tasks: verify.yml
+      when: not ansible_check_mode
+
+    - name: Refresh network facts after configuration
+      ansible.builtin.setup:
+        gather_subset:
+          - network
 
 - name: Disable systemd-networkd
   ansible.builtin.include_tasks: disable.yml
-  when: not network_enabled
+  when: not (network_enabled | bool)

@@ -22,15 +22,14 @@
     state: absent
   notify: Restart rsyslog
 
-- name: Remove snmpd configuration
-  ansible.builtin.file:
-    path: /etc/snmp/snmpd.conf
-    state: absent
-  notify: Restart snmpd
-
 - name: Stop and disable snmpd
   ansible.builtin.systemd:
     name: snmpd
     state: stopped
     enabled: false
   when: ansible_facts.services['snmpd.service'] is defined
+
+- name: Remove snmpd configuration
+  ansible.builtin.file:
+    path: /etc/snmp/snmpd.conf
+    state: absent

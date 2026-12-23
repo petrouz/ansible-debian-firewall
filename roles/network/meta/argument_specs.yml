@@ -32,6 +32,9 @@ argument_specs:
       network_fail_on_conflicting_managers:
         type: bool
         description: Fail when a conflicting network manager is running.
+      network_ipv6_enabled:
+        type: bool
+        description: Enable IPv6 forwarding, IPv6 is disabled and unfiltered otherwise.
       network_sysctls:
         type: dict
         description: Persistent sysctl parameters.

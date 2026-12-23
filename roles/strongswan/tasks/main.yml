@@ -4,27 +4,83 @@
   when: ansible_facts.services is not defined
 
 - name: Configure strongSwan
-  when: strongswan_enabled
+  when: strongswan_enabled | bool
   block:
+    - name: Validate strongSwan settings
+      ansible.builtin.assert:
+        that:
+          - strongswan_connections is mapping
+          - strongswan_uniqueids is string
+          - strongswan_uniqueids in ['yes', 'no', 'replace']
+        fail_msg: "strongswan_connections must be a mapping and strongswan_uniqueids must be yes, no or replace."
+
     - name: Validate strongSwan connections
       ansible.builtin.assert:
         that:
-          - item.key | string | length > 0
+          - item.key | string is match('^[A-Za-z0-9_.-]+$')
+          - item.value is mapping
           - item.value.left is defined and item.value.left | string | length > 0
+          - item.value.left | string is not search('[\r\n\s#"]')
           - item.value.right is defined and item.value.right | string | length > 0
+          - item.value.right | string is not search('[\r\n\s#"]')
           - item.value.leftsubnet is defined and item.value.leftsubnet | string | length > 0
+          - item.value.leftsubnet | string is not search('[\r\n\s#"]')
           - item.value.rightsubnet is defined and item.value.rightsubnet | string | length > 0
+          - item.value.rightsubnet | string is not search('[\r\n\s#"]')
           - item.value.authby | default('psk') in ['psk']
           - item.value.authby | default('psk') != 'psk' or (item.value.psk is defined and item.value.psk | string | length > 0)
-        fail_msg: "Each strongSwan connection needs left, right, subnets and a PSK when authby is psk."
+          - item.value.authby | default('psk') != 'psk' or item.value.psk | string is not search('[\r\n\"]')
+          - item.value.extra is not defined or item.value.extra is mapping
+        fail_msg: "Each strongSwan connection needs a safe name, left, right, subnets and a single-line PSK without quotes when authby is psk."
       loop: "{{ strongswan_connections | dict2items }}"
       loop_control:
         label: "{{ item.key }}"
+
+    - name: Validate strongSwan connection options
+      ansible.builtin.assert:
+        that:
+          - option.key is string
+          - option.key is match('^[A-Za-z0-9_.-]+$')
+          - option.value is string or option.value is number or option.value is boolean
+          - >-
+            option.value is not string or
+            (option.value | length > 0 and option.value is not search('[\r\n\s#"]'))
+        fail_msg: >-
+          strongSwan connection option names must be safe identifiers and
+          values must be non-empty single-line strings without spaces, quotes or '#',
+          or booleans and numbers.
+      loop: >-
+        {{ strongswan_connections.values()
+           | map('dict2items') | flatten(levels=1)
+           | rejectattr('key', 'equalto', 'psk')
+           | rejectattr('key', 'equalto', 'extra') | list }}
+      loop_control:
+        loop_var: option
+        label: "{{ option.key | default('unnamed') }}"
+
+    - name: Validate strongSwan connection extras
+      ansible.builtin.assert:
+        that:
+          - extra.key is string
+          - extra.key is match('^[A-Za-z0-9_.-]+$')
+          - extra.value is string or extra.value is number or extra.value is boolean
+          - extra.value | string | length > 0
+          - extra.value | string is not search('[\r\n#"]')
+        fail_msg: "strongSwan connection extra settings need safe keys and single-line string, numeric or boolean values."
+      loop: >-
+        {{ strongswan_connections.values() | selectattr('extra', 'defined')
+           | map(attribute='extra') | map('dict2items') | flatten(levels=1) }}
+      loop_control:
+        loop_var: extra
+        label: "{{ extra.key | default('unnamed') }}"
 
     - name: Install strongSwan
       ansible.builtin.apt:
         name: "{{ strongswan_packages }}"
         state: present
+
+    - name: Refresh service facts after installing strongSwan
+      ansible.builtin.service_facts:
 
     - name: Deploy strongSwan secrets
       ansible.builtin.template:
@@ -63,17 +119,19 @@
     state: started
     enabled: true
   when:
-    - strongswan_enabled
-    - not strongswan_ha_enabled | bool
+    - strongswan_enabled | bool
+    - not (strongswan_ha_enabled | bool)
+    - ansible_facts.services['strongswan-starter.service'] is defined or not ansible_check_mode
 
 - name: Disable strongSwan autostart in HA
   ansible.builtin.systemd:
     name: strongswan-starter
     enabled: false
   when:
-    - strongswan_enabled
+    - strongswan_enabled | bool
     - strongswan_ha_enabled | bool
+    - ansible_facts.services['strongswan-starter.service'] is defined or not ansible_check_mode
 
 - name: Disable strongswan
   ansible.builtin.include_tasks: disable.yml
-  when: not strongswan_enabled
+  when: not (strongswan_enabled | bool)

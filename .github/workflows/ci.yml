@@ -19,11 +19,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Configure Ansible Vault password
-        env:
-          ANSIBLE_VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
-        run: printf '%s\n' "${ANSIBLE_VAULT_PASSWORD:-unused}" > .vault_pass
-
       - name: Install validation tools
         run: pip install ansible-core ansible-lint yamllint molecule molecule-plugins[docker]
 

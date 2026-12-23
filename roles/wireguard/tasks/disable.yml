@@ -1,10 +1,40 @@
 ---
+- name: Gather service facts
+  ansible.builtin.service_facts:
+  when: ansible_facts.services is not defined
+
 - name: Stop and disable WireGuard tunnels
   ansible.builtin.systemd:
-    name: "wg-quick@{{ item.name }}"
+    name: "{{ item }}"
     state: stopped
     enabled: false
-  loop: "{{ wireguard_interfaces }}"
+  loop: >-
+    {{ (ansible_facts.services | default({})).keys()
+       | select('match', '^wg-quick@[^.].*[.]service$') | list }}
   loop_control:
-    label: "{{ item.name }}"
-  when: ansible_facts.services['wg-quick@' ~ item.name ~ '.service'] is defined
+    label: "{{ item }}"
+  when: ansible_facts.services[item] is defined
+
+- name: Check WireGuard configuration directory
+  ansible.builtin.stat:
+    path: "{{ wireguard_key_directory | default('/etc/wireguard') }}"
+  register: wireguard_disabled_directory
+
+- name: Find managed WireGuard files
+  ansible.builtin.find:
+    paths: "{{ wireguard_key_directory | default('/etc/wireguard') }}"
+    patterns:
+      - "*.conf"
+      - "*.key"
+      - "*.pub"
+  register: wireguard_disabled_files
+  when: wireguard_disabled_directory.stat.exists
+
+- name: Remove managed WireGuard files
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ wireguard_disabled_files.files | default([]) }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: wireguard_disabled_directory.stat.exists

@@ -1,0 +1,176 @@
+---
+- name: Validate IPv6 compatibility with nftables
+  ansible.builtin.assert:
+    that:
+      - >-
+        not ((nftables_enabled | default(false) | bool)
+             and (network_ipv6_enabled | default(false) | bool))
+    fail_msg: >-
+      The nftables role is IPv4-only; keep network_ipv6_enabled false
+      or disable nftables and filter IPv6 separately.
+
+- name: Detect whether any high availability feature is enabled
+  ansible.builtin.set_fact:
+    firewall_ha_features_enabled: >-
+      {{ (keepalived_enabled | default(false) | bool)
+         or ((wireguard_enabled | default(false) | bool)
+             and (wireguard_ha_enabled | default(false) | bool))
+         or ((strongswan_enabled | default(false) | bool)
+             and (strongswan_ha_enabled | default(false) | bool))
+         or (conntrackd_enabled | default(false) | bool) }}
+
+- name: Compute the firewall HA inventory
+  ansible.builtin.set_fact:
+    firewall_ha_hosts: "{{ groups['firewalls'] | default([]) }}"
+
+- name: Validate firewall HA inventory size
+  ansible.builtin.assert:
+    that:
+      - firewall_ha_hosts | length == 2
+    fail_msg: "High availability features require exactly two hosts in the firewalls group."
+  when: firewall_ha_features_enabled | bool
+
+- name: Select firewall HA peer
+  ansible.builtin.set_fact:
+    firewall_ha_peer: >-
+      {{ (firewall_ha_hosts | reject('equalto', inventory_hostname) | list | first)
+         if (firewall_ha_hosts | length == 2 and inventory_hostname in firewall_ha_hosts)
+         else '' }}
+  when: firewall_ha_features_enabled | bool
+
+- name: Validate WireGuard HA configuration across firewalls
+  ansible.builtin.assert:
+    that:
+      - keepalived_enabled | default(false) | bool
+      - hostvars[firewall_ha_peer].keepalived_enabled | default(false) | bool
+      - wireguard_ha_primary | default('') | length > 0
+      - wireguard_ha_primary in firewall_ha_hosts
+      - hostvars[firewall_ha_peer].wireguard_enabled | default(false) | bool
+      - hostvars[firewall_ha_peer].wireguard_ha_enabled | default(false) | bool
+      - hostvars[firewall_ha_peer].wireguard_ha_primary | default('') == wireguard_ha_primary
+      - >-
+        (wireguard_interfaces | default([]) | map(attribute='name') | sort | list)
+        == (hostvars[firewall_ha_peer].wireguard_interfaces | default([])
+            | map(attribute='name') | sort | list)
+    fail_msg: >-
+      WireGuard HA requires wireguard and keepalived on both firewalls,
+      a common wireguard_ha_primary in the firewalls group and matching interface names.
+  when:
+    - wireguard_enabled | default(false) | bool
+    - wireguard_ha_enabled | default(false) | bool
+    - firewall_ha_peer | default('') | length > 0
+
+- name: Validate WireGuard HA key generation order
+  ansible.builtin.assert:
+    that:
+      - wireguard_ha_primary == (firewall_ha_hosts | first)
+    fail_msg: >-
+      When WireGuard private keys are generated, wireguard_ha_primary must be
+      the first host in the firewalls group because site.yml runs with serial: 1.
+  vars:
+    wireguard_uses_generated_keys: >-
+      {{ (wireguard_interfaces | default([]) | rejectattr('private_key', 'defined')
+          | list | length > 0)
+         or (wireguard_interfaces | default([]) | selectattr('private_key', 'defined')
+             | selectattr('private_key', 'equalto', '') | list | length > 0) }}
+  when:
+    - wireguard_enabled | default(false) | bool
+    - wireguard_ha_enabled | default(false) | bool
+    - wireguard_uses_generated_keys | bool
+
+- name: Validate strongSwan HA configuration across firewalls
+  ansible.builtin.assert:
+    that:
+      - keepalived_enabled | default(false) | bool
+      - hostvars[firewall_ha_peer].keepalived_enabled | default(false) | bool
+      - hostvars[firewall_ha_peer].strongswan_enabled | default(false) | bool
+      - hostvars[firewall_ha_peer].strongswan_ha_enabled | default(false) | bool
+    fail_msg: "strongSwan HA requires strongswan and keepalived on both firewalls."
+  when:
+    - strongswan_enabled | default(false) | bool
+    - strongswan_ha_enabled | default(false) | bool
+    - firewall_ha_peer | default('') | length > 0
+
+- name: Validate keepalived configuration across firewalls
+  ansible.builtin.assert:
+    that:
+      - hostvars[firewall_ha_peer].keepalived_enabled | default(false) | bool
+      - keepalived_ha_address | default('') | length > 0
+      - keepalived_peer_ha_address | default('') | length > 0
+      - keepalived_ha_address != keepalived_peer_ha_address
+      - hostvars[firewall_ha_peer].keepalived_ha_address | default('') == keepalived_peer_ha_address
+      - hostvars[firewall_ha_peer].keepalived_peer_ha_address | default('') == keepalived_ha_address
+      - keepalived_ha_interface | default('') | length > 0
+      - >-
+        keepalived_ha_interface | default('')
+        == hostvars[firewall_ha_peer].keepalived_ha_interface | default('')
+      - >-
+        keepalived_virtual_router_id | default(51) | int
+        == hostvars[firewall_ha_peer].keepalived_virtual_router_id | default(51) | int
+      - >-
+        keepalived_priority | default(100) | int
+        != hostvars[firewall_ha_peer].keepalived_priority | default(100) | int
+      - >-
+        (keepalived_virtual_ipaddresses | default([]) | map(attribute='address') | unique | sort | list)
+        == (hostvars[firewall_ha_peer].keepalived_virtual_ipaddresses | default([])
+            | map(attribute='address') | unique | sort | list)
+    fail_msg: >-
+      keepalived must be enabled on both firewalls with reciprocal HA addresses,
+      the same interface, virtual_router_id and VIPs, and different priorities.
+  when:
+    - keepalived_enabled | default(false) | bool
+    - firewall_ha_peer | default('') | length > 0
+
+- name: Validate keepalived virtual IP prefixes and interfaces across firewalls
+  ansible.builtin.assert:
+    that:
+      - peer_vips | selectattr('address', 'equalto', vip.address) | list | length == 1
+      - >-
+        (peer_vips | selectattr('address', 'equalto', vip.address) | first).prefix | int
+        == vip.prefix | int
+      - >-
+        (peer_vips | selectattr('address', 'equalto', vip.address) | first).interface
+        == vip.interface
+    fail_msg: "keepalived VIP {{ vip.address }} must have the same prefix and interface on both firewalls."
+  loop: "{{ keepalived_virtual_ipaddresses | default([]) }}"
+  loop_control:
+    loop_var: vip
+    label: "{{ vip.address | default('unnamed') }}"
+  vars:
+    peer_vips: "{{ hostvars[firewall_ha_peer].keepalived_virtual_ipaddresses | default([]) }}"
+  when:
+    - keepalived_enabled | default(false) | bool
+    - firewall_ha_peer | default('') | length > 0
+
+- name: Validate keepalived password matches across firewalls
+  ansible.builtin.assert:
+    that:
+      - keepalived_password | default('') | length > 0
+      - keepalived_password | default('') == hostvars[firewall_ha_peer].keepalived_password | default('')
+    fail_msg: "keepalived_password must be non-empty and identical on both firewalls."
+  no_log: true
+  when:
+    - keepalived_enabled | default(false) | bool
+    - firewall_ha_peer | default('') | length > 0
+
+- name: Validate conntrackd configuration across firewalls
+  ansible.builtin.assert:
+    that:
+      - hostvars[firewall_ha_peer].conntrackd_enabled | default(false) | bool
+      - conntrackd_ha_interface | default('') | length > 0
+      - conntrackd_ha_interface == hostvars[firewall_ha_peer].conntrackd_ha_interface | default('')
+      - conntrackd_ha_address | default('') | length > 0
+      - hostvars[firewall_ha_peer].conntrackd_ha_address | default('') | length > 0
+      - conntrackd_ha_address != hostvars[firewall_ha_peer].conntrackd_ha_address | default('')
+      - >-
+        conntrackd_multicast_address | default('239.0.0.1')
+        == hostvars[firewall_ha_peer].conntrackd_multicast_address | default('239.0.0.1')
+      - >-
+        conntrackd_multicast_group | default(3780) | int
+        == hostvars[firewall_ha_peer].conntrackd_multicast_group | default(3780) | int
+    fail_msg: >-
+      conntrackd must be enabled on both firewalls with matching interface and
+      multicast settings and distinct HA addresses.
+  when:
+    - conntrackd_enabled | default(false) | bool
+    - firewall_ha_peer | default('') | length > 0

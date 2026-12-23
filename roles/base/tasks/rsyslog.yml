@@ -6,7 +6,9 @@
     owner: root
     group: root
     mode: "0644"
-  when: base_rsyslog_rules | length > 0
+  when:
+    - base_rsyslog_rules | length > 0
+    - ansible_facts.services['rsyslog.service'] is defined or not ansible_check_mode
   notify: Restart rsyslog
 
 - name: Remove empty rsyslog override
@@ -15,3 +17,10 @@
     state: absent
   when: base_rsyslog_rules | length == 0
   notify: Restart rsyslog
+
+- name: Enable and start rsyslog
+  ansible.builtin.systemd:
+    name: rsyslog
+    enabled: true
+    state: started
+  when: ansible_facts.services['rsyslog.service'] is defined or not ansible_check_mode

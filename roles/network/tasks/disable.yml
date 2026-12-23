@@ -5,3 +5,50 @@
     state: stopped
     enabled: false
   when: ansible_facts.services['systemd-networkd.service'] is defined
+
+- name: Check the systemd-networkd configuration directory
+  ansible.builtin.stat:
+    path: /etc/systemd/network
+  register: network_disabled_directory
+
+- name: Remove network configuration managed by this role
+  when: network_disabled_directory.stat.exists
+  block:
+    - name: Find managed network definition files
+      ansible.builtin.find:
+        paths: /etc/systemd/network
+        patterns:
+          - "10-*.network"
+          - "10-*.netdev"
+          - "20-*.network"
+      register: network_disabled_definition_files
+
+    - name: Remove managed network definition files
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ network_disabled_definition_files.files | default([]) }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+
+    - name: Find managed static route files
+      ansible.builtin.find:
+        paths: /etc/systemd/network
+        patterns:
+          - "90-routes*.network"
+          - "90-routes.conf"
+        recurse: true
+      register: network_disabled_route_files
+
+    - name: Remove managed static route files
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ network_disabled_route_files.files | default([]) }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+
+- name: Remove managed network sysctl configuration
+  ansible.builtin.file:
+    path: /etc/sysctl.d/99-network.conf
+    state: absent

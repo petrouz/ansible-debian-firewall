@@ -31,6 +31,18 @@
     loop_var: bond
   notify: Apply systemd-networkd configuration
 
+- name: Configure bond interfaces
+  ansible.builtin.template:
+    src: interface.network.j2
+    dest: /etc/systemd/network/10-{{ interface.name }}.network
+    owner: root
+    group: root
+    mode: '0644'
+  loop: '{{ network_bonds }}'
+  loop_control:
+    loop_var: interface
+  notify: Apply systemd-networkd configuration
+
 - name: Configure bond members
   ansible.builtin.template:
     src: bond.network.j2
@@ -68,7 +80,7 @@
   loop: '{{ network_vlans }}'
   loop_control:
     loop_var: vlan
-  when: vlan.address is defined
+  when: vlan.name in network_vlan_network_names
   notify: Apply systemd-networkd configuration
 
 - name: Remove unaddressed VLAN interfaces
@@ -78,7 +90,7 @@
   loop: '{{ network_vlans }}'
   loop_control:
     loop_var: vlan
-  when: vlan.address is not defined
+  when: vlan.name not in network_vlan_network_names
   notify: Apply systemd-networkd configuration
 
 - name: Create static route drop-in directories
@@ -187,3 +199,4 @@
     name: systemd-networkd
     state: started
     enabled: true
+  when: ansible_facts.services['systemd-networkd.service'] is defined or not ansible_check_mode

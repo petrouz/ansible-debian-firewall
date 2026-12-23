@@ -1,38 +1,59 @@
 ---
-- name: Install snmpd
-  ansible.builtin.apt:
-    name: snmpd
-    state: present
-  when: base_snmpd_enabled
-
-- name: Read the snmpd configuration group
-  ansible.builtin.getent:
-    database: group
-    key: "{{ base_snmpd_config_group }}"
-    fail_key: false
-  register: base_snmpd_group
-  when: base_snmpd_enabled
-
-- name: Fail when the snmpd configuration group is missing
-  ansible.builtin.assert:
-    that:
-      - base_snmpd_group.ansible_facts.getent_group | default({}) | length > 0
-    fail_msg: "Group {{ base_snmpd_config_group }} does not exist, set base_snmpd_config_group to the group snmpd runs as."
-  when: base_snmpd_enabled
-
 - name: Configure snmpd
-  ansible.builtin.template:
-    src: snmpd.conf.j2
-    dest: /etc/snmp/snmpd.conf
-    owner: "{{ base_snmpd_config_owner }}"
-    group: "{{ base_snmpd_config_group }}"
-    mode: "{{ base_snmpd_config_mode }}"
-  when: base_snmpd_enabled
-  notify: Restart snmpd
+  when: base_snmpd_enabled | bool
+  block:
+    - name: Install snmpd
+      ansible.builtin.apt:
+        name: snmpd
+        state: present
 
-- name: Enable snmpd
-  ansible.builtin.systemd:
-    name: snmpd
-    enabled: true
-    state: started
-  when: base_snmpd_enabled
+    - name: Refresh service facts after installing snmpd
+      ansible.builtin.service_facts:
+
+    - name: Read the snmpd configuration group
+      ansible.builtin.getent:
+        database: group
+        key: "{{ base_snmpd_config_group }}"
+        fail_key: false
+      register: base_snmpd_group
+      when: ansible_facts.services['snmpd.service'] is defined or not ansible_check_mode
+
+    - name: Fail when the snmpd configuration group is missing
+      ansible.builtin.assert:
+        that:
+          - base_snmpd_group.ansible_facts.getent_group | default({}) | length > 0
+        fail_msg: "Group {{ base_snmpd_config_group }} does not exist, set base_snmpd_config_group to the group snmpd runs as."
+      when: ansible_facts.services['snmpd.service'] is defined or not ansible_check_mode
+
+    - name: Configure snmpd
+      ansible.builtin.template:
+        src: snmpd.conf.j2
+        dest: /etc/snmp/snmpd.conf
+        owner: "{{ base_snmpd_config_owner }}"
+        group: "{{ base_snmpd_config_group }}"
+        mode: "{{ base_snmpd_config_mode }}"
+      no_log: true
+      notify: Restart snmpd
+      when: ansible_facts.services['snmpd.service'] is defined or not ansible_check_mode
+
+    - name: Enable and start snmpd
+      ansible.builtin.systemd:
+        name: snmpd
+        enabled: true
+        state: started
+      when: ansible_facts.services['snmpd.service'] is defined or not ansible_check_mode
+
+- name: Disable snmpd
+  when: not (base_snmpd_enabled | bool)
+  block:
+    - name: Stop and disable snmpd
+      ansible.builtin.systemd:
+        name: snmpd
+        state: stopped
+        enabled: false
+      when: ansible_facts.services['snmpd.service'] is defined
+
+    - name: Remove snmpd configuration
+      ansible.builtin.file:
+        path: /etc/snmp/snmpd.conf
+        state: absent

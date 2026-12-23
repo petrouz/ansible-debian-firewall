@@ -4,7 +4,7 @@
   when: ansible_facts.services is not defined
 
 - name: Configure base system
-  when: base_enabled
+  when: base_enabled | bool
   block:
     - name: Validate base configuration
       ansible.builtin.include_tasks: validate.yml
@@ -29,4 +29,4 @@
 
 - name: Disable base role
   ansible.builtin.include_tasks: disable.yml
-  when: not base_enabled
+  when: not (base_enabled | bool)

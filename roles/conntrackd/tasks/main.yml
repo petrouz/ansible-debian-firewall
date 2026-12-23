@@ -4,14 +4,14 @@
   when: ansible_facts.services is not defined
 
 - name: Configure conntrackd
-  when: conntrackd_enabled
+  when: conntrackd_enabled | bool
   block:
     - name: Validate conntrackd variables
       ansible.builtin.assert:
         that:
           - conntrackd_ha_interface | string | length > 0
           - conntrackd_ha_address | string | length > 0
-          - conntrackd_multicast_address is match('^239[.]')
+          - conntrackd_multicast_address is match('^239([.][0-9]{1,3}){3}$')
           - conntrackd_multicast_group | int >= 1
           - conntrackd_multicast_group | int <= 65535
           - conntrackd_ha_interface in ansible_facts.interfaces | default([])
@@ -24,6 +24,9 @@
           - conntrackd
           - kmod
         state: present
+
+    - name: Refresh service facts after installing conntrackd
+      ansible.builtin.service_facts:
 
     - name: Load conntrack kernel modules
       community.general.modprobe:
@@ -42,14 +45,17 @@
         group: root
         mode: "0600"
       notify: Restart conntrackd
+      when: ansible_facts.services['conntrackd.service'] is defined or not ansible_check_mode
 
 - name: Ensure conntrackd is started and enabled
   ansible.builtin.systemd:
     name: conntrackd
     state: started
     enabled: true
-  when: conntrackd_enabled
+  when:
+    - conntrackd_enabled | bool
+    - ansible_facts.services['conntrackd.service'] is defined or not ansible_check_mode
 
 - name: Disable conntrackd
   ansible.builtin.include_tasks: disable.yml
-  when: not conntrackd_enabled
+  when: not (conntrackd_enabled | bool)

@@ -11,4 +11,4 @@
     that:
       - base_snmpd_rules | length > 0
     fail_msg: "base_snmpd_enabled requires at least one entry in base_snmpd_rules."
-  when: base_snmpd_enabled
+  when: base_snmpd_enabled | bool

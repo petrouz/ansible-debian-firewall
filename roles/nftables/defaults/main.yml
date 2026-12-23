@@ -1,7 +1,8 @@
 ---
-# Enable the nftables ruleset, disabling stops and disables the service.
+# Enable the nftables ruleset, disabling stops the service, flushes the ruleset and removes the configuration.
 nftables_enabled: false
 # Ruleset file and service, vars and tables are rendered by the template.
+# IPv4 only (inet or ip tables). The default nftables service requires /etc/nftables.conf.
 nftables_config:
   vars: {}
   tables: {}
@@ -27,19 +28,23 @@ nftables_log_rate: 5/minute
 nftables_default_input_rules:
   - ct state invalid drop
   - ct state { established, related } accept
-  - iifname lo accept
+  - iifname "lo" accept
+  - iifname != "lo" ip saddr 127.0.0.0/8 drop
+  - iifname != "lo" ip daddr 127.0.0.0/8 drop
+  - ip saddr 224.0.0.0/4 drop
   - ip protocol icmp limit rate 10/second burst 20 packets accept
-  - meta l4proto ipv6-icmp limit rate 10/second burst 20 packets accept
   - ip frag-off & 0x1fff != 0 drop
 
 # Rules appended to the input chain, they run after the user rules.
 nftables_default_input_policy_rules:
   - ip protocol icmp drop
-  - meta l4proto ipv6-icmp drop
   - tcp dport 22 drop
 
 # Rules prepended to the forward chain.
 nftables_default_forward_rules:
   - ct state invalid drop
   - ct state { established, related } accept
+  - iifname != "lo" ip saddr 127.0.0.0/8 drop
+  - iifname != "lo" ip daddr 127.0.0.0/8 drop
+  - ip saddr 224.0.0.0/4 drop
   - ip frag-off & 0x1fff != 0 drop

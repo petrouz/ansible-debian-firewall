@@ -7,7 +7,17 @@ All notable changes to this project are documented here.
 - Molecule scenarios for keepalived, conntrackd and frr, plus a two node WireGuard HA scenario
 - keepalived health checks deployed as root owned scripts, required by keepalived script security
 - FRR version derived without a regular expression, handler reloads without a block
-Nothing yet.
+- base: refresh service facts after package installs, stop and remove snmpd when disabled, remove the SSH drop-in when hardening is disabled, guard service management in check mode
+- network: support address, CIDR, multiple addresses and DHCP on interfaces, VLANs and bonds; render bond `.network` files; validate interface/VLAN/bond names, addresses, netmasks, prefixes, routes, DNS and sysctl inputs; reject conflicting network managers; verify interfaces and addresses after configuration and refresh network facts
+- network: disable IPv6 by default through sysctls and expose `network_ipv6_enabled`; clean managed network files and sysctls when disabled
+- nftables: reject unsupported table types, validate tables, chains, hooks, names, variables, default rules, services, ports, references and raw rules; reject service/port/protocol conflicts and NAT keywords outside NAT rules; render safe interface quoting; mark managed configuration and flush the ruleset when disabled
+- nftables: refresh service facts after package install, locate and validate the nft binary, validate the rendered ruleset, guard the configured service unit and support check mode
+- wireguard: validate interface/peer definitions, addresses, allowed IPs, keys, endpoints, DNS, table and fwmark; manage provided and generated keys with `no_log`, fail explicitly when shared keys are missing on the primary, deploy public keys, remove obsolete files and refresh service facts; stop all managed tunnels when disabled
+- strongswan, frr, conntrackd, keepalived: validate inputs, refresh service facts after package installs, guard service tasks in check mode and keep secrets out of logs
+- site: run with `serial: 1` and `any_errors_fatal`; validate cross-node HA configuration and WireGuard key generation order; validate IPv6/nftables compatibility
+- anti-lockout rollback: install `/usr/local/sbin/firewall-rollback`, snapshot managed files, nftables ruleset and service states, schedule automatic rollback with a transient systemd timer, and provide `confirm.yml` plus `firewall_rollback_*` variables
+- example inventory: replace undecryptable inline vault blobs with runnable placeholders, generate WireGuard keys on the primary and keep host key checking enabled
+- documentation: rewrite README and shared-variable documentation for installation, Vault, IPv4/IPv6, HA ordering, check mode and rollback confirmation
 
 ## 0.2.0
 

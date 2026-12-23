@@ -1,7 +1,7 @@
 ---
 - name: Deploy provided private keys
   ansible.builtin.copy:
-    content: "{{ wg_interface.private_key }}\n"
+    content: "{{ wg_interface.private_key | trim }}\n"
     dest: "{{ wireguard_key_directory }}/{{ wg_interface.name }}.key"
     owner: root
     group: root
@@ -26,6 +26,31 @@
     - wireguard_ha_enabled | bool
     - inventory_hostname == wireguard_ha_primary
 
+- name: Inspect shared private keys on primary
+  ansible.builtin.stat:
+    path: "{{ wireguard_key_directory }}/{{ wg_interface.name }}.key"
+  register: wireguard_primary_key_stats
+  loop: "{{ wireguard_interfaces }}"
+  loop_control:
+    loop_var: wg_interface
+  when:
+    - wg_interface.private_key is not defined or wg_interface.private_key | length == 0
+    - wireguard_ha_enabled | bool
+    - inventory_hostname != wireguard_ha_primary
+  delegate_to: "{{ wireguard_ha_primary }}"
+
+- name: Fail when shared private keys are missing on primary
+  ansible.builtin.assert:
+    that:
+      - item.stat is defined
+      - item.stat.exists
+    fail_msg: "Shared WireGuard keys are missing on {{ wireguard_ha_primary }}; ensure the primary is deployed first (site.yml uses serial: 1)."
+  loop: "{{ wireguard_primary_key_stats.results | default([]) | selectattr('stat', 'defined') | list }}"
+  when:
+    - not ansible_check_mode
+    - wireguard_ha_enabled | bool
+    - inventory_hostname != wireguard_ha_primary
+
 - name: Fetch shared private keys from primary
   ansible.builtin.slurp:
     src: "{{ wireguard_key_directory }}/{{ wg_interface.name }}.key"
@@ -34,15 +59,23 @@
   loop_control:
     loop_var: wg_interface
   no_log: true
+  check_mode: false
+  delegate_to: "{{ wireguard_ha_primary }}"
+  vars:
+    wireguard_primary_key_stat: >-
+      {{ wireguard_primary_key_stats.results | default([])
+         | selectattr('stat', 'defined')
+         | selectattr('wg_interface.name', 'equalto', wg_interface.name)
+         | map(attribute='stat') | first | default({'exists': false}) }}
   when:
     - wg_interface.private_key is not defined or wg_interface.private_key | length == 0
     - wireguard_ha_enabled | bool
     - inventory_hostname != wireguard_ha_primary
-  delegate_to: "{{ wireguard_ha_primary if wireguard_ha_enabled | bool else inventory_hostname }}"
+    - wireguard_primary_key_stat.exists | default(false) | bool
 
 - name: Deploy shared private keys on secondary
   ansible.builtin.copy:
-    content: "{{ key_result.content | b64decode }}\n"
+    content: "{{ key_result.content | b64decode | trim }}\n"
     dest: "{{ wireguard_key_directory }}/{{ key_result.wg_interface.name }}.key"
     owner: root
     group: root
@@ -53,8 +86,9 @@
   no_log: true
   when:
     - key_result.content is defined
-    - inventory_hostname != wireguard_ha_primary
+    - key_result.wg_interface is defined
     - wireguard_ha_enabled | bool
+    - inventory_hostname != wireguard_ha_primary
 
 - name: Generate private keys locally
   ansible.builtin.shell:
@@ -65,17 +99,26 @@
     loop_var: wg_interface
   when:
     - wg_interface.private_key is not defined or wg_interface.private_key | length == 0
-    - not wireguard_ha_enabled | bool
+    - not (wireguard_ha_enabled | bool)
 
-- name: Secure private key permissions
-  ansible.builtin.file:
+- name: Inspect WireGuard private keys
+  ansible.builtin.stat:
     path: "{{ wireguard_key_directory }}/{{ wg_interface.name }}.key"
-    owner: root
-    group: root
-    mode: "0600"
   loop: "{{ wireguard_interfaces }}"
   loop_control:
     loop_var: wg_interface
+  register: wireguard_key_stats
+
+- name: Secure private key permissions
+  ansible.builtin.file:
+    path: "{{ wireguard_key_directory }}/{{ key_stat.wg_interface.name }}.key"
+    owner: root
+    group: root
+    mode: "0600"
+  loop: "{{ wireguard_key_stats.results }}"
+  loop_control:
+    loop_var: key_stat
+  when: key_stat.stat.exists
 
 - name: Compute public keys
   ansible.builtin.shell:
@@ -86,6 +129,10 @@
   register: wireguard_public_keys
   changed_when: false
   check_mode: false
+  vars:
+    wireguard_key_stat: >-
+      {{ wireguard_key_stats.results | selectattr('wg_interface.name', 'equalto', wg_interface.name) | first }}
+  when: wireguard_key_stat.stat.exists
 
 - name: Deploy public keys
   ansible.builtin.copy:
@@ -94,9 +141,10 @@
     owner: root
     group: root
     mode: "0644"
-  loop: "{{ wireguard_public_keys.results }}"
+  loop: "{{ wireguard_public_keys.results | default([]) | selectattr('stdout', 'defined') | list }}"
   loop_control:
     loop_var: public_key
+  when: public_key.wg_interface is defined
 
 - name: Read private keys for tunnel configuration
   ansible.builtin.slurp:
@@ -106,3 +154,8 @@
     loop_var: wg_interface
   register: wireguard_key_contents
   no_log: true
+  check_mode: false
+  vars:
+    wireguard_key_stat: >-
+      {{ wireguard_key_stats.results | selectattr('wg_interface.name', 'equalto', wg_interface.name) | first }}
+  when: wireguard_key_stat.stat.exists

@@ -1,30 +1,70 @@
 ---
 - name: Verify managed network interfaces are up
   ansible.builtin.command:
-    cmd: "ip -o link show dev {{ interface.name }}"
+    cmd: "ip -o link show dev {{ interface_name }}"
   register: network_interface_state
   changed_when: false
   until: network_interface_state.rc == 0 and 'state UP' in network_interface_state.stdout
   retries: 15
   delay: 2
-  loop: '{{ network_interfaces }}'
+  loop: "{{ network_managed_interfaces }}"
   loop_control:
-    loop_var: interface
-    label: "{{ interface.name }}"
+    loop_var: interface_name
+    label: "{{ interface_name }}"
 
 - name: Verify managed network interface addresses
   ansible.builtin.command:
-    cmd: "ip -o address show dev {{ interface.name }}"
+    cmd: "ip -j address show dev {{ interface.name }}"
   register: network_interface_address
   changed_when: false
-  until: interface.address is not defined or interface.address in network_interface_address.stdout
+  until: >-
+    network_interface_address.rc == 0 and
+    (network_interface_address.stdout | network_has_addresses(interface | network_addresses))
   retries: 15
   delay: 2
   loop: '{{ network_interfaces }}'
   loop_control:
     loop_var: interface
     label: "{{ interface.name }}"
-  when: not interface.dhcp | default(false) | bool
+  when:
+    - not (interface.dhcp | default(false) | bool)
+    - interface.address is defined or interface.addresses is defined
+
+- name: Verify managed VLAN interface addresses
+  ansible.builtin.command:
+    cmd: "ip -j address show dev {{ vlan.name }}"
+  register: network_vlan_address
+  changed_when: false
+  until: >-
+    network_vlan_address.rc == 0 and
+    (network_vlan_address.stdout | network_has_addresses(vlan | network_addresses))
+  retries: 15
+  delay: 2
+  loop: '{{ network_vlans }}'
+  loop_control:
+    loop_var: vlan
+    label: "{{ vlan.name }}"
+  when:
+    - not (vlan.dhcp | default(false) | bool)
+    - vlan.address is defined or vlan.addresses is defined
+
+- name: Verify managed bond interface addresses
+  ansible.builtin.command:
+    cmd: "ip -j address show dev {{ bond.name }}"
+  register: network_bond_address
+  changed_when: false
+  until: >-
+    network_bond_address.rc == 0 and
+    (network_bond_address.stdout | network_has_addresses(bond | network_addresses))
+  retries: 15
+  delay: 2
+  loop: '{{ network_bonds }}'
+  loop_control:
+    loop_var: bond
+    label: "{{ bond.name }}"
+  when:
+    - not (bond.dhcp | default(false) | bool)
+    - bond.address is defined or bond.addresses is defined
 
 - name: Warn when DNS servers are not applied by systemd-resolved
   ansible.builtin.debug:
