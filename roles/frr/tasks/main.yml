@@ -47,11 +47,11 @@
       ansible.builtin.set_fact:
         frr_package_installed: "{{ (frr_version_output.stdout | default('') | trim) | length > 0 }}"
         frr_effective_version: >-
-          {%- if frr_version | string | length > 0 -%}{{ frr_version | string }}
-          {%- elif (frr_version_output.stdout | default('') | trim) | length > 0 -%}
-          {{ (frr_version_output.stdout | trim).split('-')[0].split('+')[0].split(':')[-1].split('.')[:2] | join('.') }}
-          {%- elif ansible_check_mode -%}0.0
-          {%- endif -%}
+          {{ frr_version | string
+             if (frr_version | string | length) > 0
+             else ((frr_version_output.stdout | default('') | trim).split('-')[0].split('+')[0].split(':')[-1].split('.')[:2] | join('.')
+                   if ((frr_version_output.stdout | default('') | trim) | length) > 0
+                   else ('0.0' if ansible_check_mode else '')) }}
 
     - name: Ensure the FRR package is installed
       ansible.builtin.assert:

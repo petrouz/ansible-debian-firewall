@@ -344,8 +344,8 @@
         fail_msg: "The configured nftables service unit does not exist on the host."
 
     - name: Locate nft binary
-      ansible.builtin.shell:
-        cmd: command -v nft
+      ansible.builtin.command:
+        cmd: which nft
       register: nftables_binary_lookup
       changed_when: false
       failed_when: false

@@ -16,8 +16,8 @@
         - (nftables_config.service | default('nftables')) ~ '.service' in ansible_facts.services
 
     - name: Locate nft binary
-      ansible.builtin.shell:
-        cmd: command -v nft
+      ansible.builtin.command:
+        cmd: which nft
       register: nftables_binary
       changed_when: false
       failed_when: false
