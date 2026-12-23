@@ -1,9 +1,5 @@
 [Interface]
-{% if wg_interface.addresses is defined -%}
-Address = {{ wg_interface.addresses | join(', ') }}
-{%- else -%}
-Address = {{ wg_interface.address }}
-{%- endif %}
+Address = {{ wg_interface.addresses | join(', ') if wg_interface.addresses is defined else wg_interface.address }}
 PrivateKey = {{ (wireguard_key_contents.results | selectattr("wg_interface.name", "equalto", wg_interface.name) | first).content | b64decode | trim }}
 {% if wg_interface.listen_port is defined %}ListenPort = {{ wg_interface.listen_port }}
 {% endif %}{% if wg_interface.mtu is defined %}MTU = {{ wg_interface.mtu }}
