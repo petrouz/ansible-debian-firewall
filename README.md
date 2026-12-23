@@ -17,7 +17,7 @@
 
 ## Requirements
 
-- Debian 13 and Debian 14
+- Debian 13 or Debian 14
 - Ansible 2.15 or newer
 - SSH access with privilege escalation
 - Two nodes for high availability features
