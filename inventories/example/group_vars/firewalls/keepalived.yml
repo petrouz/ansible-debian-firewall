@@ -19,6 +19,5 @@ keepalived_backup_hooks:
 keepalived_track_interfaces:
   - eth0
   - eth1
-  - wg0
 keepalived_health_check_services:
   - nftables

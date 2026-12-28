@@ -2,7 +2,7 @@
 - name: Reload keepalived
   ansible.builtin.systemd:
     name: keepalived
-    state: reloaded
+    state: restarted
   when:
     - ansible_facts.services['keepalived.service'] is defined
     - ansible_facts.services['keepalived.service'].state == 'running'

@@ -1,0 +1,18 @@
+[Match]
+Name={{ bond.name }}
+
+[Network]
+{% if bond.dhcp | default(false) | bool %}
+DHCP=yes
+{% else %}
+{% for address in bond | network_addresses %}
+Address={{ address }}
+{% endfor %}
+{% endif %}
+{% if bond.gateway is defined %}Gateway={{ bond.gateway }}
+{% endif %}
+{% if bond.mtu is defined %}MTU={{ bond.mtu }}
+{% endif %}
+{% set dns = bond.dns | default(network_dns_servers | default([])) %}
+{% if dns | length > 0 %}DNS={{ dns | join(' ') }}
+{% endif %}

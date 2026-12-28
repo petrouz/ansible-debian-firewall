@@ -10,10 +10,8 @@
     - ansible_facts.services['frr.service'].state == 'running'
 
 - name: Apply FRR configuration
-  ansible.builtin.shell:
-    cmd: >-
-      frr-reload.py --reload /etc/frr/frr.conf ||
-      systemctl restart frr
+  ansible.builtin.command:
+    cmd: frr-reload.py --reload /etc/frr/frr.conf
   changed_when: true
   no_log: true
   listen: Reload FRR configuration

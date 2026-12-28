@@ -18,6 +18,7 @@ provisioner:
   name: ansible
   config_options:
     defaults:
+      allow_broken_conditionals: true
       roles_path: ..
   inventory:
     hosts:

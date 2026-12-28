@@ -45,11 +45,19 @@
     owner: root
     group: root
     mode: "0644"
-    validate: "{{ '/usr/sbin/sshd -t -f %s' if base_sshd_binary.stat.exists else omit }}"
   when:
     - base_sshd_hardening_enabled | bool
     - base_sshd_config.stat.exists or not ansible_check_mode
   notify: Restart ssh
+
+- name: Validate the sshd configuration
+  ansible.builtin.command:
+    cmd: /usr/sbin/sshd -t
+  changed_when: false
+  when:
+    - base_sshd_hardening_enabled | bool
+    - base_sshd_binary.stat.exists
+    - not ansible_check_mode
 
 - name: Remove SSH hardening when disabled
   ansible.builtin.file:

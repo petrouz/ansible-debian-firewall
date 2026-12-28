@@ -3,7 +3,7 @@
   ansible.builtin.assert:
     that:
       - ansible_facts.os_family == "Debian"
-      - ansible_facts.distribution_major_version | string in base_supported_debian_versions | map('string') | list
+      - (ansible_facts.distribution_major_version | string) in (base_supported_debian_versions | map('string') | list)
     fail_msg: "This role does not support this Debian release."
 
 - name: Validate snmpd configuration

@@ -31,18 +31,6 @@
     loop_var: bond
   notify: Apply systemd-networkd configuration
 
-- name: Configure bond interfaces
-  ansible.builtin.template:
-    src: interface.network.j2
-    dest: /etc/systemd/network/10-{{ interface.name }}.network
-    owner: root
-    group: root
-    mode: '0644'
-  loop: '{{ network_bonds }}'
-  loop_control:
-    loop_var: interface
-  notify: Apply systemd-networkd configuration
-
 - name: Configure bond members
   ansible.builtin.template:
     src: bond.network.j2
@@ -56,6 +44,29 @@
   vars:
     bond: '{{ bond_member.0 }}'
     bond_interface: '{{ bond_member.1 }}'
+  notify: Apply systemd-networkd configuration
+
+- name: Configure bond interfaces
+  ansible.builtin.template:
+    src: bond_interface.network.j2
+    dest: /etc/systemd/network/10-{{ bond.name }}.network
+    owner: root
+    group: root
+    mode: '0644'
+  loop: '{{ network_bonds }}'
+  loop_control:
+    loop_var: bond
+  when: bond.address is defined or bond.addresses is defined or bond.dhcp | default(false) | bool
+  notify: Apply systemd-networkd configuration
+
+- name: Remove unaddressed bond interfaces
+  ansible.builtin.file:
+    path: /etc/systemd/network/10-{{ bond.name }}.network
+    state: absent
+  loop: '{{ network_bonds }}'
+  loop_control:
+    loop_var: bond
+  when: bond.address is not defined and bond.addresses is not defined and not (bond.dhcp | default(false) | bool)
   notify: Apply systemd-networkd configuration
 
 - name: Configure network interfaces

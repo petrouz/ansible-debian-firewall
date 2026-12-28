@@ -6,10 +6,7 @@
     enabled: false
   when: ansible_facts.services['strongswan-starter.service'] is defined
 
-- name: Remove strongSwan configuration
+- name: Remove strongSwan secrets
   ansible.builtin.file:
-    path: "{{ item }}"
+    path: /etc/ipsec.secrets
     state: absent
-  loop:
-    - /etc/ipsec.conf
-    - /etc/ipsec.secrets

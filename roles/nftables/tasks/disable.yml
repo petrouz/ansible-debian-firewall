@@ -13,7 +13,7 @@
         enabled: false
         state: stopped
       when:
-        - (nftables_config.service | default('nftables')) ~ '.service' in ansible_facts.services
+        - ((nftables_config.service | default('nftables')) ~ '.service') in ansible_facts.services
 
     - name: Locate nft binary
       ansible.builtin.command:
