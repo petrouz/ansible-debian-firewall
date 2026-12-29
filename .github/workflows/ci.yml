@@ -8,22 +8,47 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
+      - name: Configure Ansible Vault password
+        env:
+          ANSIBLE_VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
+        run: printf '%s\n' "${ANSIBLE_VAULT_PASSWORD:-unused}" > .vault_pass
+
       - name: Install validation tools
-        run: pip install ansible-core ansible-lint yamllint molecule molecule-plugins[docker]
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if pip install ansible-core ansible-lint yamllint molecule "molecule-plugins[docker]"; then
+              exit 0
+            fi
+            echo "pip install failed, retry ${attempt} in 15s"
+            sleep 15
+          done
+          exit 1
 
       - name: Install Ansible collections
-        run: ansible-galaxy collection install -r requirements.yml
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if ansible-galaxy collection install -r requirements.yml; then
+              exit 0
+            fi
+            echo "ansible-galaxy failed, retry ${attempt} in 15s"
+            sleep 15
+          done
+          exit 1
 
       - name: Run yamllint
         run: yamllint .
