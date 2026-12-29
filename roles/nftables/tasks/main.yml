@@ -385,6 +385,37 @@
              if (nftables_binary_lookup.rc | default(1)) == 0 else omit }}
       notify: Reload nftables
 
+    - name: Create the nftables service drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/{{ nftables_config.service | default('nftables') }}.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      when: (nftables_config.path | default('/etc/nftables.conf')) != '/etc/nftables.conf'
+
+    - name: Point the nftables service to the custom ruleset
+      ansible.builtin.copy:
+        content: |
+          [Service]
+          ExecStart=
+          ExecStart=/usr/sbin/nft -f {{ nftables_config.path }}
+          ExecReload=
+          ExecReload=/usr/sbin/nft -f {{ nftables_config.path }}
+        dest: /etc/systemd/system/{{ nftables_config.service | default('nftables') }}.service.d/override.conf
+        owner: root
+        group: root
+        mode: "0644"
+      when: (nftables_config.path | default('/etc/nftables.conf')) != '/etc/nftables.conf'
+      notify: Reload nftables
+
+    - name: Remove the nftables service drop-in for the default ruleset path
+      ansible.builtin.file:
+        path: /etc/systemd/system/{{ nftables_config.service | default('nftables') }}.service.d/override.conf
+        state: absent
+      when: (nftables_config.path | default('/etc/nftables.conf')) == '/etc/nftables.conf'
+      notify: Reload nftables
+
     - name: Enable nftables
       ansible.builtin.systemd:
         name: "{{ nftables_config.service | default('nftables') }}"
